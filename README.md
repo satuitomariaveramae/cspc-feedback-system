@@ -102,3 +102,27 @@ admin password.
 - Required production variables: `NODE_ENV=production`, `SESSION_SECRET`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DEFAULT_ADMIN_PASSWORD` (first run only), `APP_URL`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `FEEDBACK_RECEIVER`. `PORT` comes from the host.
 - Build command: `npm install` (or `npm ci`)  |  Start command: `npm start`
 - The MySQL pool uses TLS in production and `connectionLimit: 5`.
+
+## Student Records & Student Login (step 1)
+
+- **Admin → Student Records** (`/admin/students`): add, search, edit, activate/deactivate and delete the official student list (Full Name, Student ID, CSPC Email).
+- **Student Login** (`/student/login`) and **Create an Account** (`/student/register`).
+- Registration succeeds only when the submitted Full Name, Student ID and CSPC Email **exactly match** one *Active* record. Full Name is compared character-for-character (extra spaces are ignored); the email is not case-sensitive.
+- One account per record: duplicate Student ID / CSPC Email registrations are rejected (also enforced by database UNIQUE keys).
+- A record with a registered account cannot be deleted; set it to Inactive instead (blocks registration and login).
+- The sample record (Maria Vera Mae O. Satuito, 2412860, marsatuito@my.cspc.edu.ph) is added automatically the first time the new tables are created.
+- Not built yet: OTP verification, working "Forgot password", Student Dashboard (`/student/home` is a placeholder).
+
+## Student Dashboard (step 2)
+
+- `/student/dashboard`: personalised overview (My Submissions cards, Recent Submissions with All/Pending/Resolved tabs, Department Responses, How It Works). Everything is read from the database for the logged-in student only.
+- `/student/submissions` (full list with search, filters and paging) and `/student/submissions/:id` (ticket detail with the administrator's response).
+- `/student/submit`: the existing feedback form inside the student portal, with name, Student ID and email filled from the account. "Select Department" on the dashboard pre-selects the college.
+- Feedback sent while logged in (not anonymous) is linked to the account through `feedbacks.student_account_id` (added automatically on startup). Anonymous and public submissions are never linked, so they do not appear on a dashboard.
+- Student-facing status wording: "In Review" is shown as "Investigating". Department Responses: Responded (admin replied or resolved), Notified (in review), Categorized (pending).
+
+## Student Dashboard refinements (step 3)
+
+- One shared header (`views/student/_sd-header.ejs`) is used on every student page, including Submit Feedback, so the logo never moves. The student pages share the same page-scrollbar setting and container width, and the Submit Feedback form content now lines up with the logo edge.
+- The Department Responses panel was removed; Recent Submissions is full width with the columns Ticket Number, Subject, Department, Category, Date & Time, Status. Department is the college/department chosen on the form; time is shown in Philippine time.
+- New **Track Status** page (`/student/track`): totals per status, a filterable/searchable list of the student's own tickets, a 3-step progress tracker (Submitted, Investigating, Resolved), the administrator's response and an activity log. The old ticket page `/student/submissions/:id` now redirects here.

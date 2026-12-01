@@ -1,0 +1,63 @@
+/* Feedback Successfully Submitted: centered confirmation, no footer.
+   Uses the student portal tokens from student-dash.css (page background, blue, borders). */
+.sx2-page { min-height: 100vh; }
+.sx2-main { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 28px 20px 40px; }
+.sx2-wrap { width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+
+.sx2-badge { width: 54px; height: 54px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #d6f5e6; color: #0f9d58; }
+.sx2-title { margin-top: 16px !important; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; color: var(--sd-blue-dark); }
+.sx2-lead { margin-top: 10px !important; width: max-content; max-width: min(640px, calc(100vw - 40px)); font-size: 15px; line-height: 1.5; color: var(--sd-soft); }
+
+.sx2-card { width: 100%; background: var(--sd-white); border: 1px solid var(--sd-border); border-radius: 16px; box-shadow: 0 1px 2px rgba(30,58,138,.04), 0 8px 22px rgba(30,58,138,.06); text-align: left; }
+.sx2-ticket { margin-top: 22px; padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.sx2-ticket-info { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.sx2-ticket-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--sd-muted); }
+.sx2-ticket-no { margin-top: 4px; max-width: 100%; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -0.01em; color: var(--sd-blue); overflow-wrap: anywhere; user-select: all; }
+.sx2-ticket-date { margin-top: 6px; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--sd-muted); }
+.sx2-copy { flex: none; height: 34px; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #cfdcf7; border-radius: 9px; background: var(--sd-pill); color: var(--sd-blue); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s; }
+.sx2-copy:hover { background: #e2ebfc; border-color: #b9cdf3; }
+.sx2-copy:focus-visible, .sx2-btn:focus-visible { outline: 2px solid var(--sd-blue); outline-offset: 2px; }
+
+.sx2-next { margin-top: 14px; padding: 16px 16px 18px; }
+.sx2-next h2 { font-size: 14px; font-weight: 700; color: var(--sd-blue-dark); }
+.sx2-steps { margin: 16px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); }
+.sx2-steps li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+/* connector between one dot and the next */
+.sx2-steps li:not(:last-child)::after { content: ""; position: absolute; top: 13px; left: calc(50% + 17px); width: calc(100% - 34px); height: 2px; border-radius: 2px; background: var(--sd-border); }
+.sx2-steps li.is-done:not(:last-child)::after { background: var(--sd-blue); }
+.sx2-dot { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--sd-white); border: 2px solid var(--sd-border); color: #9aa6bd; }
+.sx2-steps li.is-done .sx2-dot { background: var(--sd-blue); border-color: var(--sd-blue); color: #fff; }
+.sx2-steps li.is-current .sx2-dot { border-color: var(--sd-blue); color: var(--sd-blue); box-shadow: 0 0 0 4px rgba(30,90,200,.12); }
+.sx2-step-label { font-size: 12px; font-weight: 600; color: var(--sd-muted); }
+.sx2-steps li.is-done .sx2-step-label { color: var(--sd-text); }
+.sx2-steps li.is-current .sx2-step-label { color: var(--sd-blue); }
+
+.sx2-actions { margin-top: 20px; width: max-content; max-width: calc(100vw - 32px); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.sx2-btn { height: 40px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; font-size: 13.5px; font-weight: 700; white-space: nowrap; transition: background .15s, border-color .15s, box-shadow .15s; }
+.sx2-btn-primary { background: var(--sd-blue); color: #fff; border: 1px solid var(--sd-blue); box-shadow: 0 6px 16px rgba(30,90,200,.28); }
+.sx2-btn-primary:hover { background: #1a4fb3; }
+.sx2-btn-outline { background: var(--sd-white); color: var(--sd-text); border: 1px solid var(--sd-border); }
+.sx2-btn-outline:hover { background: #f5f8fe; border-color: #cfdcf7; color: var(--sd-blue); }
+
+@media (max-width: 560px) {
+  .sx2-main { padding: 24px 16px 32px; align-items: flex-start; }
+  .sx2-title { font-size: 24px; }
+  .sx2-lead { font-size: 14px; }
+  .sx2-ticket-no { font-size: 21px; }
+  .sx2-step-label { font-size: 11px; }
+  .sx2-lead { width: auto; }
+  .sx2-actions { width: 100%; max-width: none; }
+  .sx2-btn { width: 100%; }
+}
+/* Short desktop windows (e.g. 1366x768 laptops): tighten spacing so everything still fits without scrolling. */
+@media (max-height: 760px) and (min-width: 561px) {
+  .sx2-main { padding: 12px 20px 20px; }
+  .sx2-badge { width: 46px; height: 46px; }
+  .sx2-title { margin-top: 12px !important; font-size: 27px; }
+  .sx2-lead { margin-top: 8px !important; }
+  .sx2-ticket { margin-top: 16px; padding: 14px 16px; }
+  .sx2-ticket-no { font-size: 24px; }
+  .sx2-next { margin-top: 12px; padding: 14px 16px 16px; }
+  .sx2-steps { margin-top: 12px; }
+  .sx2-actions { margin-top: 16px; }
+}

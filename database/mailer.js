@@ -133,6 +133,58 @@ async function sendPasswordResetEmail({ to, resetUrl, code, fullName }) {
   return { delivered: true };
 }
 
+/**
+ * Student password-reset email: reset link + 6-digit code. Separate from the
+ * admin email above so the two portals keep their own wording.
+ */
+async function sendStudentPasswordResetEmail({ to, resetUrl, code, fullName }) {
+  const name = fullName || 'Student';
+  const subject = 'CSPC Feedback System — Password Reset Code';
+  const text =
+    `Hi ${name},\n\n` +
+    `We received a request to reset the password of your CSPC Feedback & Suggestion System student account.\n\n` +
+    `Your 6-digit verification code:\n${code}\n\n` +
+    `Enter it on the Forgot Password page, or use this reset link (valid for 30 minutes):\n${resetUrl}\n\n` +
+    `If you did not request this, you can safely ignore this email — your password will not change.\n\n` +
+    `— CSPC Feedback & Suggestion System`;
+
+  const html = `
+    <div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e5e9f0;border-radius:10px;">
+      <h2 style="color:#14275c;margin-top:0;">Reset your password</h2>
+      <p>Hi ${esc(name)},</p>
+      <p>We received a request to reset the password of your <strong>CSPC Feedback &amp; Suggestion System</strong> student account.</p>
+      <p>Your 6-digit verification code:</p>
+      <p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#1d4ed8;margin:8px 0 20px;">${esc(code)}</p>
+      <p style="text-align:center;margin:24px 0;">
+        <a href="${esc(resetUrl)}" style="background:#1d4ed8;color:#ffffff;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:10px;display:inline-block;">Reset Password</a>
+      </p>
+      <p style="font-size:13px;color:#6b7385;">Or open this link:<br><a href="${esc(resetUrl)}">${esc(resetUrl)}</a></p>
+      <p style="color:#6b7385;font-size:13px;">The code and link expire in 30 minutes. If you didn't request this, you can safely ignore this email.</p>
+    </div>
+  `;
+
+  const t = getTransporter();
+
+  if (!t) {
+    console.log('--------------------------------------------------');
+    console.log('[mailer] Mail not configured — printing student reset email instead:');
+    console.log('To:', to);
+    console.log('Subject:', subject);
+    console.log(text);
+    console.log('--------------------------------------------------');
+    return { delivered: false, reason: 'no-credentials' };
+  }
+
+  await t.sendMail({
+    from: `"CSPC Feedback System" <${senderEmail()}>`,
+    to,
+    subject,
+    text,
+    html
+  });
+  return { delivered: true };
+}
+
 // ---------------------------------------------------------------------------
 // Feedback notifications
 // ---------------------------------------------------------------------------
@@ -247,6 +299,7 @@ async function sendConfirmationEmail(fb) {
 
 module.exports = {
   sendPasswordResetEmail,
+  sendStudentPasswordResetEmail,
   sendNewFeedbackEmail,
   sendConfirmationEmail
 };

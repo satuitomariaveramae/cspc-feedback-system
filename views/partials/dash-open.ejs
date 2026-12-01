@@ -5,6 +5,9 @@
   const _hideSearch = (typeof hideSearch !== 'undefined') && hideSearch;
   const initials = String(admin.full_name || 'A').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
   const publicUrl = (typeof SPLIT_MODE !== 'undefined' && SPLIT_MODE) ? PUBLIC_URL : '/';
+  const _home = true; // Dashboard, All Feedback and Student Records share the same top bar + background
+  const _crumb = ({ dashboard: 'Dashboard', feedback: 'All Feedback', students: 'Student Records' })[_active] || 'Dashboard';
+  const _v2 = true; // Dashboard, All Feedback and Student Records share this one layout
 %><!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,11 +17,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/status-badge.css">
+  <% if (_v2) { %><link rel="stylesheet" href="/css/dashboard-v2.css"><% } %>
   <link rel="icon" href="/images/cspc-logo.png">
 </head>
-<body class="dash">
+<body class="dash<%= _v2 ? ' dash-v2' : '' %><%= _home ? ' dash-home' : '' %>">
   <div class="dash-notif-overlay" id="dashNotifOverlay" aria-hidden="true"></div>
 
+  <% if (_v2) { %><div class="v2-shell"><% } %>
   <aside class="dash-side">
     <a href="/admin/dashboard" class="dash-brand">
       <img src="/images/cspc-logo-sm.png" alt="CSPC Seal">
@@ -28,7 +34,7 @@
       </span>
     </a>
 
-    <p class="dash-side-label">Core</p>
+    <p class="dash-side-label"><%= _v2 ? 'Menu' : 'Core' %></p>
     <nav class="dash-nav">
       <a href="/admin/dashboard" class="<%= _active === 'dashboard' ? 'active' : '' %>">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -38,19 +44,35 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         All Feedback
       </a>
-      <a href="<%= publicUrl %>" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
-        View Public Form
+      <a href="/admin/students" class="<%= _active === 'students' ? 'active' : '' %>">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Student Records
       </a>
     </nav>
+    <% if (_v2) { %>
+    <form action="/admin/logout" method="POST" id="logoutForm" class="v2-logout-form">
+      <button type="submit" class="v2-logout">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        Log Out
+      </button>
+    </form>
+    <% } %>
   </aside>
 
   <div class="dash-wrap">
-    <header class="dash-top">
+    <header class="dash-top<%= _home ? ' v2-topbar' : '' %>">
+      <% if (_home) { %>
+      <nav class="v2-crumbs" aria-label="Breadcrumb">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10.5 9-7.5 9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <a href="/admin/dashboard">Admin Portal</a>
+        <svg class="sep" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        <span aria-current="page"><%= _crumb %></span>
+      </nav>
+      <% } %>
       <% if (!_hideSearch) { %>
-      <form action="/admin/feedbacks" method="GET" class="dash-search" role="search">
+      <form action="/admin/feedbacks" method="GET" class="dash-search<%= _home ? ' v2-search' : '' %>" role="search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/></svg>
-        <input type="search" name="q" value="<%= _search %>" placeholder="Search anything..." aria-label="Search feedback">
+        <input type="search" name="q" id="dashSearch" value="<%= _search %>" placeholder="<%= _home ? 'Search tickets, subjects, categories...' : (_v2 ? 'Search tickets...' : 'Search anything...') %>" aria-label="Search feedback">
       </form>
       <% } %>
 
@@ -88,16 +110,29 @@
           </div>
         </div>
         <span class="dash-vsep"></span>
+        <% if (_home) { %>
+        <div class="dash-user v2-user">
+          <span class="dash-avatar" aria-hidden="true">AD<i class="v2-online"></i></span>
+          <div class="dash-user-text">
+            <strong>Admin</strong>
+            <span class="dash-role"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>Administrator</span>
+          </div>
+          <svg class="v2-user-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <% } else { %>
         <div class="dash-user">
           <div class="dash-user-text">
             <strong><%= admin.full_name %></strong>
-            <span class="dash-role">Admin</span>
+            <span class="dash-role"><%= _v2 ? (admin.role === 'Admin' || !admin.role ? 'System Admin' : admin.role) : 'Admin' %></span>
           </div>
           <span class="dash-avatar" aria-hidden="true"><%= initials %></span>
         </div>
+        <% } %>
+        <% if (!_v2) { %>
         <form action="/admin/logout" method="POST" id="logoutForm">
           <button type="submit" class="dash-logout">Log Out</button>
         </form>
+        <% } %>
       </div>
     </header>
 

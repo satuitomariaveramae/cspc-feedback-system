@@ -1,11 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
+<% const SM = (typeof studentMode !== 'undefined' && studentMode); %>
 <head>
   <%- include('partials/pub-head') %>
+  <% if (SM) { %>
+  <link rel="stylesheet" href="/css/student-dash.css">
+  <link rel="stylesheet" href="/vendor/fonts/jakarta/index.css">
+  <link rel="stylesheet" href="/css/submit-student.css">
+  <% } %>
 </head>
-<body class="pub-page">
-  <%- include('partials/pub-header', { active: 'submit' }) %>
+<body class="pub-page<%= SM ? ' sd-form-page' : '' %>">
+  <% if (SM) { %>
+    <div class="sd-body sd-embed"><%- include('student/_sd-header', { sdActive: 'submit' }) %></div>
+  <% } else { %>
+    <%- include('partials/pub-header', { active: 'submit' }) %>
+  <% } %>
 
+  <% if (SM) { %>
+  <section class="ss-hero">
+    <div class="wrap">
+      <div class="ss-hero-card">
+        <span class="ss-eyebrow">SUBMIT FEEDBACK</span>
+        <h1>Share Your Feedback</h1>
+        <p>Your voice matters. Share your thoughts on academics, facilities, or services to help improve our campus.</p>
+      </div>
+    </div>
+  </section>
+  <% } else { %>
   <section class="hero hero-compact">
     <div class="wrap hero-inner">
       <span class="hero-chip"><%- icon('sparkles', 12) %> Your voice shapes our campus</span>
@@ -13,6 +34,7 @@
       <p>Share your thoughts on academics, facilities, or services. Every response helps us build a better learning experience.</p>
     </div>
   </section>
+  <% } %>
 
   <main class="wrap layout">
     <div class="col-main">
@@ -24,14 +46,15 @@
         <button type="button" class="link-btn" id="discardDraft">Discard</button>
       </div>
 
-      <form action="/submit" method="POST" id="feedbackForm" novalidate>
+      <form action="/submit" method="POST" id="feedbackForm" enctype="multipart/form-data" novalidate>
+        <input type="hidden" name="submit_token" value="<%= typeof submitToken !== 'undefined' ? submitToken : '' %>">
 
         <!-- Your Information -->
         <section class="card">
           <div class="card-head card-head-split">
             <div>
               <h2>Your Information</h2>
-              <p class="card-sub">Tell us who you are, or keep it private.</p>
+              <p class="card-sub"><%= SM ? 'Filled in from your student account. Switch on anonymous to hide your name, email and ID from the reviewing office. You can still track your ticket.' : 'Tell us who you are, or keep it private.' %></p>
             </div>
             <label class="anon" for="is_anonymous">
               <span>Submit Anonymously</span>
@@ -43,20 +66,20 @@
           <div id="identityFields">
             <div class="grid-2">
               <div class="field">
-                <label for="full_name">Full Name <span class="req">*</span></label>
-                <input type="text" id="full_name" name="full_name" placeholder="Enter your full name" autocomplete="name" required>
+                <label for="full_name">Full Name<% if (!SM) { %> <span class="req">*</span><% } %></label>
+                <input type="text" id="full_name" name="full_name" placeholder="Enter your full name" autocomplete="name" required<%- SM ? ' readonly value="' + student.full_name.replace(/"/g, '&quot;') + '"' : '' %>>
                 <p class="field-error" hidden></p>
               </div>
               <div class="field">
                 <label for="student_id">Student / Employee ID</label>
-                <input type="text" id="student_id" name="student_id" placeholder="Enter your student or employee ID">
+                <input type="text" id="student_id" name="student_id" placeholder="Enter your student or employee ID"<%- SM ? ' readonly value="' + student.student_id.replace(/"/g, '&quot;') + '"' : '' %>>
               </div>
             </div>
             <div class="field">
-              <label for="email">Email Address <span class="req">*</span></label>
+              <label for="email">Email Address<% if (!SM) { %> <span class="req">*</span><% } %></label>
               <div class="input-icon">
                 <%- icon('mail', 16) %>
-                <input type="email" id="email" name="email" placeholder="Enter your email address" autocomplete="email" required>
+                <input type="email" id="email" name="email" placeholder="Enter your email address" autocomplete="email" required<%- SM ? ' readonly value="' + student.email.replace(/"/g, '&quot;') + '"' : '' %>>
               </div>
               <p class="field-error" hidden></p>
             </div>
@@ -67,16 +90,16 @@
         <section class="card">
           <div class="card-head">
             <h2>Feedback Details</h2>
-            <p class="card-sub">Help us route this to the right team.</p>
           </div>
 
           <div class="grid-2">
             <div class="field">
               <label for="college">College / Department <span class="req">*</span></label>
               <div class="select">
-                <select id="college" name="college" required>
-                  <option value="" disabled selected>Select department</option>
-                  <% COLLEGES.forEach(c => { %><option value="<%= c %>"><%= c %></option><% }) %>
+                <% const PRE = (typeof presetCollege !== 'undefined' && presetCollege) ? presetCollege : ''; %>
+                <select id="college" name="college" required<%- PRE ? ' data-preset="1"' : '' %>>
+                  <option value="" disabled <%= PRE ? '' : 'selected' %>>Select department</option>
+                  <% COLLEGES.forEach(c => { %><option value="<%= c %>" <%= c === PRE ? 'selected' : '' %>><%= c %></option><% }) %>
                 </select>
                 <%- icon('chevron-down', 16) %>
               </div>
@@ -124,7 +147,7 @@
             <label for="message">Detailed Feedback <span class="req">*</span></label>
             <textarea id="message" name="message" rows="5" maxlength="1000" placeholder="Please share what went well, what needs improvement, and any suggestions you have…" required></textarea>
             <p class="field-error" hidden></p>
-            <div class="textarea-foot"><span class="char-count"><span id="charCount">0</span> / 1000</span></div>
+            <div class="textarea-foot"><% if (SM) { %><label class="ss-attach" for="attachments"><%- icon('paperclip', 14) %><svg class="icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg><span>Attach files (optional)</span></label><% } %><span class="char-count"><span id="charCount">0</span> / 1000</span></div>
           </div>
         </section>
 
@@ -145,7 +168,6 @@
 
         <!-- Actions -->
         <div class="actions">
-          <p class="privacy-note"><%- icon('shield-check', 16) %><span>Your feedback is encrypted and reviewed within 48 hours.</span></p>
           <button type="button" class="btn btn-ghost" id="saveDraft">Save Draft</button>
           <button type="submit" class="btn btn-primary">Submit Feedback <%- icon('arrow-right', 16) %></button>
         </div>
@@ -153,39 +175,39 @@
     </div>
 
     <aside class="col-side">
-            <section class="side-card">
-        <h3>Recent Submissions</h3>
-        <% if (recent && recent.length) { %>
-          <ul class="recent">
-            <% recent.forEach(r => { %>
-              <li>
-                <span class="recent-icon recent-<%= r.kind %>"><%- icon(r.kind === 'done' ? 'check' : 'clock', 14) %></span>
-                <span class="recent-body">
-                  <span class="recent-title"><%= r.title %></span>
-                  <span class="recent-meta"><%= r.label %> &middot; <%= r.ago %></span>
-                </span>
-              </li>
-            <% }) %>
-          </ul>
-        <% } else { %>
-          <p class="recent-empty">No submissions yet. Yours could be the first.</p>
-        <% } %>
-        <a href="/track" class="side-link">View all submissions <%- icon('chevron-right', 14) %></a>
-      </section>
+      <section class="side-card send-files" id="sendFiles">
+        <div class="sf-head">
+          <div class="sf-title-row"><h3>Send Files</h3><span class="ss-count" id="sfCount" hidden>0 files</span></div>
+          <p class="card-sub">Attach files (Optional)</p>
+        </div>
 
-      <section class="help-card">
-        <span class="help-icon"><%- icon('headphones', 16) %></span>
-        <h3>Need help?</h3>
-        <p>Our student affairs team is ready to assist you with any concerns.</p>
-        <ul>
-          <li><%- icon('phone', 14) %><span><%= SUPPORT.phone %></span></li>
-          <li><%- icon('circle-help', 14) %><a href="/help">Visit the Help Center</a></li>
-        </ul>
+        <label class="sf-drop" id="sfDrop" for="attachments">
+          <span class="sf-drop-icon"><%- icon('cloud-upload', 22) %></span>
+          <span class="sf-drop-title">Drag &amp; drop files here</span>
+          <span class="sf-drop-sub">or <span class="sf-browse">browse</span> from your device</span>
+        </label>
+        <input type="file" id="attachments" name="attachments" form="feedbackForm" multiple class="sf-input"
+          accept="image/*,video/*,.pdf,.doc,.docx,.dot,.dotx,.docm,.rtf,.odt,.mkv,.wmv,.heic,.heif">
+        <p class="field-error sf-error" id="sfError" role="alert" hidden></p>
+        <div class="sf-progress" id="sfProgress" hidden><div class="sf-progress-bar"><span id="sfProgressFill"></span></div><small id="sfProgressText">Uploading…</small></div>
+
+        <ul class="sf-list" id="sfList" aria-live="polite"></ul>
       </section>
     </aside>
   </main>
 
-  <%- include('partials/pub-footer') %>
+  <% if (SM) { %>
+    <footer class="ss-footer">
+      <div class="wrap ss-footer-inner">
+        <span class="ss-footer-brand"><img src="/images/cspc-logo-sm.png" alt="" width="32" height="32"><strong>Office of Student Affairs &amp; Services</strong></span>
+        <span class="ss-footer-copy">&copy; <%= new Date().getFullYear() %> Camarines Sur Polytechnic Colleges. All rights reserved.</span>
+        <nav class="ss-footer-links" aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a></nav>
+      </div>
+    </footer>
+    <script src="/js/student-dash.js"></script>
+  <% } else { %>
+    <%- include('partials/pub-footer') %>
+  <% } %>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <script src="/js/submit.js"></script>
   <script src="/js/select.js"></script>

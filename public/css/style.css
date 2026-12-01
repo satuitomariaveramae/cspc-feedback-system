@@ -1417,3 +1417,29 @@ html.login-fx-html, body.login-fx-body {
 .otp-group.has-error .otp-box:focus { border-color: #d92d20; }
 .otp-group.has-error .otp-box:focus { box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.14); }
 #otpError { text-align: center; margin-top: 10px; }
+/* ---------- Student Portal (login / register) ---------- */
+.login-fx-card-wide { width: min(400px, calc(100vw - 32px)); }
+.fx-input-wrap input#confirm_password { padding: 0 46px 0 44px; }
+.fx-hint { margin: 6px 0 0; font-size: 0.72rem; color: var(--text-secondary); line-height: 1.4; text-align: left; }
+.fx-back-link strong { color: var(--brand-dark); }
+.fx-back-link:hover strong { color: var(--brand); }
+.fx-admin-link { font-size: 0.78rem; font-weight: 500; margin-top: 10px; }
+/* A form-level error (e.g. failed registration) reads as a clear alert box */
+.login-fx-card .flash-error:not(.is-inline) {
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-align: left;
+}
+@media (max-width: 900px) {
+  .login-fx-card-wide { width: min(420px, calc(100% - 32px)); }
+}
+
+/* ---- Submit Feedback: upload progress ---- */
+.sf-progress { margin-top: 10px; }
+.sf-progress-bar { height: 6px; border-radius: 999px; background: #e5e9f2; overflow: hidden; }
+.sf-progress-bar span { display: block; height: 100%; width: 0; background: #2563eb; transition: width .15s linear; }
+.sf-progress small { display: block; margin-top: 4px; color: #64748b; font-size: 0.74rem; }

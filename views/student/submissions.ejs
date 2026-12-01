@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('_sd-head') %>
+</head>
+<body class="sd-body">
+  <%- include('_sd-header') %>
+
+  <main class="sd-main">
+    <div class="sd-container">
+      <section class="sd-hero">
+        <div>
+          <h1>My Submissions</h1>
+          <p>Every feedback you have sent while logged in, with its status and response.</p>
+        </div>
+        <div class="sd-hero-actions">
+          <a href="/student/dashboard" class="sd-btn-ghost"><%- sdIcon('arrow-left', 15) %> Dashboard</a>
+          <a href="/student/submit" class="sd-btn-primary"><%- sdIcon('plus', 16) %> Submit Feedback</a>
+        </div>
+      </section>
+
+      <%
+        const qs = (o) => {
+          const p = new URLSearchParams();
+          const t = o.status !== undefined ? o.status : tab;
+          if (t && t !== 'all') p.set('status', t);
+          if (q) p.set('q', q);
+          if (o.page && o.page > 1) p.set('page', o.page);
+          const s = p.toString();
+          return '/student/submissions' + (s ? '?' + s : '');
+        };
+      %>
+      <section class="sd-panel sd-recent sd-full">
+        <div class="sd-panel-head sd-panel-head-wrap">
+          <h2>All Submissions <span class="sd-count"><%= total %></span></h2>
+          <div class="sd-head-tools">
+            <form action="/student/submissions" method="GET" class="sd-inline-search">
+              <% if (tab !== 'all') { %><input type="hidden" name="status" value="<%= tab %>"><% } %>
+              <%- sdIcon('search', 15) %>
+              <input type="search" name="q" value="<%= q %>" placeholder="Search ticket, subject or department" maxlength="100" aria-label="Search submissions">
+            </form>
+            <div class="sd-tabs">
+              <a href="<%= qs({ status: 'all' }) %>" class="<%= tab === 'all' ? 'active' : '' %>">All</a>
+              <a href="<%= qs({ status: 'pending' }) %>" class="<%= tab === 'pending' ? 'active' : '' %>">Pending</a>
+              <a href="<%= qs({ status: 'investigating' }) %>" class="<%= tab === 'investigating' ? 'active' : '' %>">Under Review</a>
+              <a href="<%= qs({ status: 'resolved' }) %>" class="<%= tab === 'resolved' ? 'active' : '' %>">Resolved</a>
+            </div>
+          </div>
+        </div>
+
+        <%- include('_sd-table', { rows: rows, emptyText: (q || tab !== 'all') ? 'No submissions match your search or filter.' : 'You have not submitted any feedback yet.' }) %>
+
+        <% if (pages > 1) { %>
+          <div class="sd-pager">
+            <span>Showing <%= (page - 1) * pageSize + 1 %>&ndash;<%= Math.min(page * pageSize, total) %> of <%= total %></span>
+            <div>
+              <% if (page > 1) { %><a href="<%= qs({ page: page - 1 }) %>" class="sd-btn-ghost sd-btn-sm">Previous</a><% } %>
+              <span class="sd-pager-page">Page <%= page %> of <%= pages %></span>
+              <% if (page < pages) { %><a href="<%= qs({ page: page + 1 }) %>" class="sd-btn-ghost sd-btn-sm">Next</a><% } %>
+            </div>
+          </div>
+        <% } %>
+      </section>
+    </div>
+  </main>
+
+  <%- include('_sd-footer', { sdPage: 'My Submissions' }) %>
+</body>
+</html>

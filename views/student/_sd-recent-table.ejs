@@ -1,0 +1,33 @@
+<%
+  // Dashboard "Recent Submissions": Ticket Number | Subject | Category | Type | Date Submitted | Status
+  // Filter groups: pending / progress (admin "In Review") / resolved / closed.
+%>
+<div class="sd-table-wrap">
+  <table class="sd-table sd-rs" id="sdRecentTable">
+    <colgroup>
+      <col class="rs-c-ticket"><col class="rs-c-subject"><col class="rs-c-cat"><col class="rs-c-type"><col class="rs-c-date"><col class="rs-c-status">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Ticket Number</th><th>Subject</th><th>Category</th><th>Type</th><th>Date Submitted</th><th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% rows.forEach(function (r) {
+           const grp = r.status === 'Closed' ? 'closed' : (r.status === 'Resolved' ? 'resolved' : (r.status === 'In Review' ? 'progress' : 'pending'));
+         %>
+        <tr data-group="<%= grp %>">
+          <td data-label="Ticket Number"><a href="/student/track?ticket=<%= r.id %>" class="sd-ticket"><%= r.ticket_no %></a></td>
+          <td data-label="Subject" class="sd-subj"><%= r.subject %></td>
+          <td data-label="Category"><%= r.category %></td>
+          <td data-label="Type"><%= r.feedback_type %></td>
+          <td data-label="Date Submitted"><%= r.dateLong %></td>
+          <td data-label="Status"><%- include('../partials/status-badge', { status: r.status }) %></td>
+        </tr>
+      <% }) %>
+      <tr class="sd-empty-row" id="sdEmptyRow" <%- rows.length ? 'hidden' : '' %>>
+        <td colspan="6"><%= rows.length ? 'No submissions match this filter.' : 'You have not submitted any feedback yet.' %></td>
+      </tr>
+    </tbody>
+  </table>
+</div>

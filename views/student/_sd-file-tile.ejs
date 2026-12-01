@@ -1,0 +1,46 @@
+<%
+  /* One attachment preview tile for a My Submissions card. Expects: p (preview), ticket, more (extra files hidden). */
+  const _doc = function (fill, label) {
+    return '<svg class="sd-ft-doc" viewBox="0 0 40 48" width="34" height="41" aria-hidden="true">'
+      + '<path d="M6 2h20l10 10v32a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="' + fill + '"/>'
+      + '<path d="M26 2v8a2 2 0 0 0 2 2h8z" fill="#fff" fill-opacity=".38"/>'
+      + label + '</svg>';
+  };
+  const _pdfLabel = '<text x="20" y="37" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="800" fill="#fff">PDF</text>';
+  const _wordLabel = '<text x="20" y="38" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="21" font-weight="800" fill="#fff">W</text>';
+%>
+<% if (p.kind === 'image') { %>
+  <span class="sd-ft sd-ft-image" title="<%= p.name %>">
+    <img src="<%= p.url %>" alt="<%= p.name %> (attachment for <%= ticket %>)" loading="lazy">
+    <% if (more > 0) { %><span class="sd-ft-more">+<%= more %> more</span><% } %>
+  </span>
+<% } else if (p.kind === 'video') { %>
+  <span class="sd-ft sd-ft-video" title="<%= p.name %>">
+    <video class="sd-ft-vid" src="<%= p.url %>#t=0.1" preload="metadata" muted playsinline tabindex="-1" aria-hidden="true"></video>
+    <span class="sd-ft-play"><%- sdIcon('play', 16) %></span>
+    <span class="sd-ft-name"><%= p.name %></span>
+    <span class="sd-ft-meta"><%= p.ext %> &middot; <%= p.size %></span>
+    <% if (more > 0) { %><span class="sd-ft-more">+<%= more %> more</span><% } %>
+  </span>
+<% } else if (p.kind === 'pdf') { %>
+  <span class="sd-ft sd-ft-pdf" title="<%= p.name %>">
+    <%- _doc('#dc2626', _pdfLabel) %>
+    <span class="sd-ft-name"><%= p.name %></span>
+    <span class="sd-ft-meta">PDF &middot; <%= p.size %></span>
+    <% if (more > 0) { %><span class="sd-ft-more">+<%= more %> more</span><% } %>
+  </span>
+<% } else if (p.kind === 'word') { %>
+  <span class="sd-ft sd-ft-word" title="<%= p.name %>">
+    <%- _doc('#2b579a', _wordLabel) %>
+    <span class="sd-ft-name"><%= p.name %></span>
+    <span class="sd-ft-meta"><%= p.ext %> &middot; <%= p.size %></span>
+    <% if (more > 0) { %><span class="sd-ft-more">+<%= more %> more</span><% } %>
+  </span>
+<% } else { %>
+  <span class="sd-ft sd-ft-other" title="<%= p.name %>">
+    <span class="sd-ft-generic"><%- sdIcon('file-text', 22) %></span>
+    <span class="sd-ft-name"><%= p.name %></span>
+    <span class="sd-ft-meta"><%= p.ext %> &middot; <%= p.size %></span>
+    <% if (more > 0) { %><span class="sd-ft-more">+<%= more %> more</span><% } %>
+  </span>
+<% } %>

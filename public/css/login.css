@@ -1,0 +1,572 @@
+/* =========================================================
+   Student login — built from the UX Pilot reference.
+   The header comes straight from landing.css (.lp-nav*) and is
+   not restyled here, apart from keeping a single link usable on
+   small screens. Everything else is scoped to body.lg / .lg-*.
+   ========================================================= */
+.lg {
+  --lg-card-w: 430px;
+  --lg-ink: #14275c;
+  --lg-soft: #4a5b80;
+  --lg-field: #dbe5f6;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(55% 62% at 90% 4%, rgba(96, 150, 255, .34), transparent 70%),
+    radial-gradient(42% 46% at 3% 98%, rgba(255, 255, 255, .9), transparent 70%),
+    linear-gradient(135deg, #f6f9ff 0%, #eaf2ff 52%, #dae7ff 100%);
+}
+
+/* header: only the single right-hand link is styled here */
+.lg .lg-back { color: #1b3a8c; font-weight: 700; }
+.lg .lg-back:hover { background: var(--lp-blue-50); color: var(--lp-blue-700); }
+
+/* ---------- layout ---------- */
+.lg-main {
+  flex: 1;
+  min-height: 0;
+  width: min(1180px, 100% - 48px);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--lg-card-w);
+  column-gap: clamp(24px, 4vw, 64px);
+  align-items: center;
+  padding: clamp(8px, 2vh, 24px) 0 clamp(12px, 3vh, 32px);
+}
+
+/* ---------- hero (left) ---------- */
+.lg-hero { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.lg-eyebrow {
+  display: flex; align-items: center; gap: 14px; margin: 0;
+  font-size: .7rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--lp-blue-600); line-height: 1.2;
+}
+.lg-eyebrow::before { content: ''; width: 34px; height: 1.5px; background: currentColor; }
+.lg h1 {
+  margin: clamp(10px, 2vh, 18px) 0 clamp(12px, 2vh, 20px);
+  font-size: clamp(2.4rem, min(4.5vw, 7.2vh), 3.65rem);
+  color: var(--lp-navy-800);
+  white-space: nowrap;
+}
+.lg-stop { margin-left: -.1em; }
+.lg-lead { margin: 0; max-width: 25rem; font-size: 1.0625rem; line-height: 1.6; color: var(--lg-soft); }
+
+/* ---------- floating illustration ---------- */
+.lg-art {
+  position: relative;
+  width: min(100%, 540px);
+  aspect-ratio: 520 / 300;
+  margin-top: clamp(16px, 4vh, 38px);
+  container-type: inline-size;
+}
+.lg-art > * { position: absolute; display: block; }
+
+.lg-ring {
+  left: 4.6%; top: 7.7%; width: 48%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, rgba(255,255,255,.95), rgba(255,255,255,.35) 72%);
+  border: 1px solid rgba(255,255,255,.95);
+  box-shadow: 0 0 0 1px rgba(150, 185, 245, .35);
+}
+.lg-bulb {
+  left: 3.3%; top: 1%; width: 13.5%; aspect-ratio: 1; border-radius: 50%;
+  display: grid !important; place-items: center; color: #fff;
+  background: radial-gradient(circle at 35% 28%, #ffe58a, #fbbf24 72%);
+  box-shadow: 0 0 0 4cqw rgba(255, 214, 90, .18), 0 14px 30px -6px rgba(251, 191, 36, .75);
+}
+.lg-bulb svg { width: 46%; height: 46%; }
+
+.lg-tile {
+  display: grid !important; place-items: center; color: var(--lp-blue-600); background: #fff;
+  box-shadow: 0 14px 28px -10px rgba(30, 70, 160, .38), inset 0 1px 0 #fff;
+}
+.lg-tile svg { width: 46%; height: 46%; }
+
+.lg-tile-main {
+  left: 16.7%; top: 16.7%; width: 30.4%; aspect-ratio: 158 / 135; border-radius: 5.4cqw;
+  background: linear-gradient(145deg, #5b97ff 0%, #2563eb 55%, #1d4ed8 100%);
+  box-shadow: 0 26px 40px -14px rgba(29, 78, 216, .62), inset 0 2px 0 rgba(255,255,255,.4), inset 0 -8px 16px rgba(10, 30, 120, .22);
+  transform: rotate(-2deg);
+}
+.lg-dots { display: flex; gap: 2.6cqw; }
+.lg-dots b { width: 2.9cqw; height: 2.9cqw; border-radius: 50%; background: #fff; }
+.lg-tail {
+  position: absolute; left: 26%; bottom: -2.6cqw; width: 5.2cqw; height: 5.2cqw; z-index: -1;
+  background: #1e40af; border-radius: .7cqw; transform: rotate(45deg);
+}
+.lg-tile-chat {
+  left: 47%; top: 28.3%; width: 22%; aspect-ratio: 115 / 90; border-radius: 4.6cqw;
+  background: linear-gradient(160deg, #fff, #e9f1ff); transform: rotate(5deg);
+}
+.lg-tile-chat svg { width: 36%; height: 36%; }
+.lg-tile-mega {
+  left: 78.3%; top: 2%; width: 18%; aspect-ratio: 1; border-radius: 4.2cqw; color: #fff;
+  background: linear-gradient(145deg, #8fd0ff, #3b82f6); transform: rotate(10deg);
+  box-shadow: 0 20px 34px -12px rgba(59, 130, 246, .65), inset 0 2px 0 rgba(255,255,255,.45);
+}
+.lg-tile-mega svg { width: 50%; height: 50%; }
+.lg-tile-heart { left: 90.4%; top: 31.3%; width: 8%; aspect-ratio: 1; border-radius: 2.2cqw; transform: rotate(8deg); }
+.lg-tile-plane { left: .2%; top: 64.7%; width: 8%; aspect-ratio: 1; border-radius: 2.2cqw; transform: rotate(-12deg); }
+.lg-tile-mail {
+  left: 78.5%; top: 70.3%; width: 14.6%; aspect-ratio: 1; border-radius: 3.4cqw; color: #fff;
+  background: linear-gradient(150deg, #2a4cb0, #16318a); transform: rotate(8deg);
+  box-shadow: 0 20px 34px -12px rgba(22, 49, 138, .7), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.lg-tile-mail svg { width: 48%; height: 48%; }
+
+.lg-checklist {
+  left: 22.3%; top: 61%; width: 36%; z-index: 2;
+  display: flex !important; flex-direction: column; gap: 1.5cqw;
+  padding: 2.4cqw 2.6cqw; border-radius: 3.4cqw; background: #fff;
+  box-shadow: 0 18px 34px -12px rgba(30, 70, 160, .38);
+  transform: rotate(-3deg);
+  font-size: max(9px, 2.1cqw); font-weight: 500; color: #2b3b66; line-height: 1.2;
+}
+.lg-checklist-head { display: flex; align-items: center; gap: 1.6cqw; margin-bottom: .6cqw; }
+.lg-checklist-head i {
+  display: grid; place-items: center; flex: none; width: 4.4cqw; height: 4.4cqw;
+  border-radius: 1.2cqw; background: var(--lp-blue-100); color: var(--lp-blue-600);
+}
+.lg-checklist-head svg { width: 62%; height: 62%; }
+.lg-checklist-head strong { font-size: max(10px, 2.5cqw); font-weight: 800; color: var(--lg-ink); }
+.lg-check { display: flex; align-items: center; gap: 1.4cqw; color: #2b3b66; }
+.lg-check i {
+  display: grid; place-items: center; flex: none; width: 2.6cqw; height: 2.6cqw; min-width: 8px; min-height: 8px;
+  border-radius: 50%; border: 1.5px solid #b7c3dc; color: #fff;
+}
+.lg-check svg { width: 62%; height: 62%; }
+.lg-check.is-done i { background: #22c55e; border-color: #22c55e; }
+.lg-check:not(.is-done) { color: #8a97b5; }
+
+/* ---------- login panel (right) ---------- */
+.lg-side {
+  justify-self: end; width: 100%; max-width: var(--lg-card-w);
+  display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.6vh, 14px);
+}
+.lg-card {
+  width: 100%; display: flex; flex-direction: column;
+  padding: clamp(18px, 3vh, 28px) 30px;
+  background: #fff; border-radius: 30px; border: 1px solid rgba(255,255,255,.9);
+  box-shadow: 0 34px 70px -24px rgba(37, 99, 235, .36), 0 10px 30px -10px rgba(20, 60, 140, .12);
+}
+.lg-logo {
+  align-self: center; width: 56px; height: 56px; border-radius: 50%;
+  box-shadow: 0 0 0 5px #e3edff; margin: 3px 0 clamp(12px, 2vh, 18px);
+}
+.lg .lg-title { margin: 0; text-align: center; font-size: 1.5rem; color: var(--lp-navy-800); }
+.lg .lg-sub { margin: 6px 0 clamp(14px, 2.4vh, 22px); text-align: center; font-size: .84rem; color: #5a6a8c; }
+
+.lg-field { margin-bottom: clamp(10px, 1.8vh, 14px); }
+.lg-field label { display: block; margin-bottom: 6px; font-size: .76rem; font-weight: 700; color: var(--lg-ink); }
+.lg-input { position: relative; }
+.lg-input input {
+  width: 100%; height: 42px; padding: 0 44px 0 42px;
+  border: 1px solid var(--lg-field); border-radius: 12px; background: #f7faff;
+  font: inherit; font-size: .84rem; color: var(--lp-ink);
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.lg-input input::placeholder { color: #9aa9c6; }
+.lg-input input:focus { outline: none; background: #fff; border-color: var(--lp-blue-500); box-shadow: 0 0 0 4px rgba(59, 123, 245, .16); }
+.lg-input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); display: grid; color: #8798b8; pointer-events: none; }
+.lg-input-icon svg { width: 16px; height: 16px; }
+.lg-eye {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 34px; height: 34px; display: grid; place-items: center;
+  border: 0; border-radius: 8px; background: none; color: #8798b8; cursor: pointer;
+}
+.lg-eye:hover { color: var(--lp-blue-600); }
+.lg-eye svg { width: 18px; height: 18px; }
+.lg-eye .icon-eye-off, .lg-eye.is-visible .icon-eye { display: none; }
+.lg-eye.is-visible .icon-eye-off { display: block; }
+
+.lg .fx-error { margin: 6px 0 0; font-size: .74rem; font-weight: 600; line-height: 1.4; color: #d92d20; }
+
+.lg .lg-forgot {
+  display: block; width: max-content; margin: -2px 0 14px auto;
+  font-size: .72rem; font-weight: 700; color: var(--lp-blue-600);
+}
+.lg-forgot:hover, .lg-register a:hover { text-decoration: underline; }
+
+.lg-btn {
+  width: 100%; height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 0; border-radius: 12px; cursor: pointer;
+  font: inherit; font-size: .94rem; font-weight: 700; color: #fff;
+  background: linear-gradient(180deg, #2f6df0, #1d4ed8);
+  box-shadow: 0 14px 26px -10px rgba(29, 78, 216, .6), inset 0 1px 0 rgba(255,255,255,.25);
+  transition: transform .2s, box-shadow .2s, filter .2s;
+}
+.lg-btn:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 18px 30px -10px rgba(29, 78, 216, .65), inset 0 1px 0 rgba(255,255,255,.25); }
+.lg-btn svg { width: 16px; height: 16px; transition: transform .2s; }
+.lg-btn:hover svg { transform: translateX(3px); }
+
+
+.lg .lg-register { margin: clamp(14px, 2.4vh, 22px) 0 0; text-align: center; font-size: .86rem; color: #3d4e75; white-space: nowrap; }
+.lg-register a { margin-left: 4px; font-size: .9rem; font-weight: 700; color: var(--lp-blue-600); }
+
+/* =========================================================
+   Forgot Password (body.lg-fp) — re-uses the login card.
+   - The card is exactly the Login card's size: an invisible copy of
+     the login card (.lg-sizer) sets the size, the real card fills it.
+   - Only the inside of the card scrolls, and its scrollbar is hidden.
+   - The page itself never scrolls; the header stays put.
+   ========================================================= */
+body.lg.lg-fp { height: 100vh; height: 100dvh; overflow: hidden; }
+.lg-fp .lg-main { grid-template-rows: minmax(0, 1fr); }
+.lg-fp .lg-side { min-height: 0; max-height: 100%; }
+
+.lg-fpwrap { position: relative; width: 100%; min-height: 0; max-height: 100%; display: flex; flex-direction: column; }
+/* The sizer fixes the card's size, but may shrink + clip itself when the window is
+   too short, so it never adds scrollable overflow to the page. */
+.lg-fpwrap > .lg-sizer { flex: 0 1 auto; min-height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.lg-fpcard { position: absolute; inset: 0; width: auto; overflow: hidden; }
+
+.lg-fpscroll {
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+  /* the padding gives focus rings room; the equal negative margin keeps the layout identical to login */
+  margin: -6px -10px; padding: 6px 10px;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.lg-fpscroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.lg-fpscroll > * { flex-shrink: 0; }
+
+.lg a.lg-btn-link, .lg a.lg-btn-link:hover { color: #fff; text-decoration: none; }
+.lg .lg-sub strong { color: var(--lg-ink); font-weight: 700; }
+
+.lg-fp-link { margin: clamp(12px, 2vh, 18px) 0 0; text-align: center; font-size: .86rem; }
+.lg-fp-link a { font-weight: 700; color: var(--lp-blue-600); }
+.lg-fp-link a:hover { text-decoration: underline; }
+.lg-fp-note { margin: 14px 0 0; text-align: center; font-size: .8rem; color: #5a6a8c; }
+.lg-linkbtn { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--lp-blue-600); cursor: pointer; }
+.lg-linkbtn:hover:not(:disabled) { text-decoration: underline; }
+.lg-linkbtn:disabled { color: #8a97b5; cursor: default; }
+.lg-hint { margin: 6px 0 0; font-size: .72rem; line-height: 1.4; color: #6a7a9c; }
+.lg .fx-success { margin: 8px 0 0; font-size: .74rem; font-weight: 600; line-height: 1.4; color: #12803d; }
+.lg-okbadge {
+  align-self: center; width: 52px; height: 52px; margin: 0 0 12px; border-radius: 50%;
+  display: grid; place-items: center; background: #eafaf1; color: #22a76e;
+}
+.lg-okbadge svg { width: 26px; height: 26px; }
+
+/* 6-digit code boxes (same look as the login inputs) */
+.lg-otp { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.lg-otp input {
+  width: 100%; height: 46px; padding: 0; text-align: center;
+  border: 1px solid var(--lg-field); border-radius: 12px; background: #f7faff;
+  font: inherit; font-size: 1.15rem; font-weight: 700; color: var(--lg-ink);
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.lg-otp input:focus { outline: none; background: #fff; border-color: var(--lp-blue-500); box-shadow: 0 0 0 4px rgba(59, 123, 245, .16); }
+.lg-otp input:focus-visible { outline: none; }
+.lg-otp.has-error input { border-color: #f1a9a2; background: #fff8f7; }
+
+/* =========================================================
+   Forgot Password flow — spacing refinements only.
+   Scoped to body.lg-fp-<step>; Login / Register are untouched.
+   Email, Code and Success steps size the card to its content
+   (no empty bottom space); the Create New Password step keeps
+   the card's existing size and position.
+   ========================================================= */
+.lg-fp-email .lg-fpwrap > .lg-sizer,
+.lg-fp-code .lg-fpwrap > .lg-sizer,
+.lg-fp-done .lg-fpwrap > .lg-sizer { display: none; }
+.lg-fp-email .lg-fpcard,
+.lg-fp-code .lg-fpcard,
+.lg-fp-done .lg-fpcard { position: relative; inset: auto; width: 100%; padding-block: clamp(22px, 3.4vh, 32px); }
+
+/* 1. Forgot Password */
+.lg-fp-email .lg-field label,
+.lg-fp-code .lg-field label { margin-bottom: 10px; }
+.lg-fp-email .lg-field { margin-bottom: clamp(16px, 2.6vh, 22px); }
+.lg-fp-email .lg-fp-link { margin-top: clamp(20px, 3vh, 26px); }
+
+/* 2. Verification Code */
+.lg-fp-code .lg-field { margin-bottom: clamp(18px, 2.8vh, 24px); }
+.lg-fp-code .lg-fp-note { margin-top: clamp(18px, 2.8vh, 24px); }
+.lg-fp-code .lg-fp-link { margin-top: clamp(18px, 2.8vh, 24px); }
+
+/* 3. Create New Password */
+.lg-fp-reset .lg-fpscroll { scroll-behavior: smooth; }
+.lg-fp-reset .lg-fpcard .lg-sub { margin-bottom: 14px; }
+.lg-fp-reset .lg-fpcard .lg-field { margin-bottom: 12px; }
+.lg-fp-reset .lg-fpcard .lg-field label { margin-bottom: 7px; }
+.lg-fp-reset .lg-btn:disabled { cursor: default; opacity: .8; transform: none; }
+.lg-fp-reset .lg-fp-link { margin-top: clamp(20px, 3vh, 26px); }
+
+/* 4. Password Reset Successful: content group centred, panel proportional to it */
+.lg-fp-done .lg-fpscroll { justify-content: center; padding-block: clamp(14px, 2.6vh, 24px); }
+.lg-fp-done .lg-okbadge { margin: 0 0 clamp(14px, 2.2vh, 20px); }
+/* success button: same gradient and size, without the wide light-blue glow underneath */
+.lg-fp-done .lg-btn,
+.lg-fp-done .lg-btn:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.lg-fp-done .lg-sub { margin-bottom: clamp(22px, 3.4vh, 30px); }
+
+/* =========================================================
+   Registration (body.lg-reg) — the Login card's exact size (via the invisible sizer);
+   only the content inside scrolls, with the scrollbar hidden. Scoped: Login is untouched.
+   ========================================================= */
+.lg-reg .lg-fpscroll { scroll-behavior: smooth; }
+.lg-reg .lg-fpcard .lg-sub { margin-bottom: 14px; }
+.lg-reg .lg-fpcard .lg-field { margin-bottom: 12px; }
+.lg-reg .lg-fpcard .lg-field label { margin-bottom: 7px; }
+.lg-reg .lg-fpcard .lg-hint { margin-top: 6px; }
+.lg-reg .lg-fpcard .lg-terms-field { margin-bottom: 16px; }
+.lg-terms { display: flex; align-items: flex-start; gap: 10px; }
+.lg-terms input[type="checkbox"] {
+  flex: none; width: 17px; height: 17px; margin: 1px 0 0; cursor: pointer;
+  accent-color: var(--lp-blue-600);
+}
+.lg-terms label { margin: 0; font-size: .8rem; font-weight: 500; line-height: 1.45; color: #3d4e75; cursor: pointer; }
+.lg-terms a { font-weight: 700; color: var(--lp-blue-600); }
+.lg-terms a:hover { text-decoration: underline; }
+/* password strength + match (registration only) */
+.lg-pw { margin-top: 16px; }
+.lg-pw-head { display: flex; justify-content: space-between; align-items: baseline; font-size: .72rem; color: #6a7a9c; }
+.lg-pw-head strong { font-size: .74rem; font-weight: 700; color: var(--lg-ink); transition: color .2s; }
+.lg-pw-bar { display: block; width: 100%; height: 6px; margin-top: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.lg-pw-bar i { display: block; width: 0; max-width: 100%; height: 100%; border-radius: inherit; background: #e2e8f0; transition: width .25s ease, background-color .25s ease; }
+.lg-pw[data-level="1"] .lg-pw-bar i { background: #ef4444; }   /* Weak: red */
+.lg-pw[data-level="2"] .lg-pw-bar i { background: #f97316; }   /* Fair: orange */
+.lg-pw[data-level="3"] .lg-pw-bar i { background: #facc15; }   /* Good: yellow */
+.lg-pw[data-level="4"] .lg-pw-bar i { background: #22a76e; }   /* Strong: green */
+.lg-pw[data-level="1"] .lg-pw-head strong { color: #dc2626; }
+.lg-pw[data-level="2"] .lg-pw-head strong { color: #ea580c; }
+.lg-pw[data-level="3"] .lg-pw-head strong { color: #a16207; }
+.lg-pw[data-level="4"] .lg-pw-head strong { color: #12803d; }
+/* .lg-pw prefix: landing.css sets `.lp ul { margin: 0 }`, which would otherwise beat this margin */
+.lg-pw .lg-pw-reqs { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 5px; }
+.lg-pw-reqs li { display: flex; align-items: center; gap: 8px; font-size: .74rem; color: #6a7a9c; transition: color .2s; }
+.lg-pw-reqs li i {
+  flex: none; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px solid #b7c3dc; color: transparent; transition: background-color .2s, border-color .2s, color .2s;
+}
+.lg-pw-reqs li i svg { width: 9px; height: 9px; }
+.lg-pw-reqs li.is-met { color: var(--lg-ink); }
+.lg-pw-reqs li.is-met i { background: #22a76e; border-color: #22a76e; color: #fff; }
+/* .lg prefix: landing.css sets `.lp p { margin: 0 }`, which would otherwise beat this margin */
+.lg .lg-match { margin: 12px 0 0; font-size: .74rem; font-weight: 600; line-height: 1.4; }
+.lg-match.is-ok { color: #12803d; }
+.lg-match.is-bad { color: #d92d20; }
+.lg-match[hidden] { display: none; }
+.lg-reg .lg-btn:disabled { cursor: default; opacity: .8; transform: none; }
+.lg-reg .lg-fpcard .lg-register { margin-top: 14px; padding-bottom: 4px; }
+
+/* stacked layouts: the hero is dropped so the card always fits under the header */
+@media (max-width: 1024px) {
+  .lg-fp .lg-hero { display: none; }
+  .lg-fp .lg-main { align-items: center; padding: 12px 0 20px; }
+}
+
+/* server flash messages (success after sign-up / password reset, general errors) */
+.lg .flash {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 0 0 12px; padding: 9px 12px; border-radius: 12px;
+  font-size: .8rem; font-weight: 500; line-height: 1.4;
+}
+.lg .flash-success { background: #eafaf1; color: #12603f; border: 1px solid #bfe9d2; }
+.lg .flash-error { background: #fff1f0; color: #b42318; border: 1px solid #fcd0cc; }
+.lg .flash[hidden] { display: none; }
+.lg .flash-close { flex: none; border: 0; background: none; color: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+
+
+.lg :focus-visible { outline: 3px solid var(--lp-blue-500); outline-offset: 2px; border-radius: 8px; }
+.lg-input input:focus-visible { outline: none; }
+
+/* ---------- short desktop windows: tighten, don't shrink the design ---------- */
+@media (min-width: 1025px) and (max-height: 760px) {
+  .lg { --lg-card-w: 410px; }
+  .lg-art { width: min(100%, 460px); margin-top: 14px; }
+  .lg-card { padding: 16px 28px; }
+  .lg-logo { width: 50px; height: 50px; }
+  .lg-input input { height: 38px; }
+  .lg-btn { height: 42px; }
+}
+/* very short windows: let the page scroll rather than crush the layout */
+@media (min-width: 1025px) and (max-height: 580px) {
+  .lg { height: auto; min-height: 100dvh; overflow-y: auto; }
+}
+
+/* ---------- header: keep the single link usable when the landing nav collapses ---------- */
+@media (max-width: 1040px) {
+  .lg .lp-nav { display: flex; flex-wrap: nowrap; justify-content: space-between; border-radius: 999px; }
+  .lg .lp-links { display: flex; width: auto; padding: 0; order: 0; }
+  .lg .lp-links-cta { margin: 0; }
+  .lg .lp-links-cta .lp-btn { flex: none; height: 44px; padding: 0 18px; }
+}
+
+/* ---------- tablet & mobile: stacked, scrolls only if it must ---------- */
+@media (max-width: 1024px) {
+  .lg { height: auto; min-height: 100dvh; overflow-x: hidden; overflow-y: auto; }
+  .lg-main { grid-template-columns: minmax(0, 1fr); width: min(640px, 100% - 32px); row-gap: 28px; justify-items: center; padding: 24px 0 40px; }
+  .lg-hero { align-items: center; text-align: center; }
+  .lg h1 { white-space: normal; font-size: clamp(2.2rem, 8vw, 3.2rem); }
+  .lg-lead { margin-inline: auto; }
+  .lg-art { margin-top: 28px; }
+  .lg-side { justify-self: center; }
+}
+@media (max-width: 640px) {
+  .lg-art { display: none; }
+  .lg-main { row-gap: 22px; padding-top: 18px; }
+  .lg-card { padding: 22px 20px; border-radius: 26px; }
+  .lg-lead { font-size: 1rem; }
+  .lg-eyebrow { font-size: .64rem; letter-spacing: .18em; }
+  .lg-eyebrow::before { width: 24px; }
+}
+@media (max-width: 380px) {
+  .lg .lp-links-cta .lp-btn { padding: 0 12px; font-size: .84rem; }
+}
+
+@media (max-width: 360px) {
+  .lg .lg-register { font-size: .78rem; }
+  .lg .lg-register a { margin-left: 3px; font-size: .82rem; }
+}
+
+
+/* =========================================================
+   Terms and Conditions page (body.lg-doc)
+   Same header, gradient background, fonts, blue palette and rounded
+   cards as the Landing Page / Login. Scoped to .lg-doc / .lt-*.
+   Unlike Login, this page scrolls normally.
+   ========================================================= */
+body.lg.lg-doc { height: auto; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; overflow-y: visible; }
+.lt-main { flex: 1; width: 100%; padding: clamp(20px, 3.4vh, 36px) 0 clamp(40px, 7vh, 72px); }
+.lt-wrap { width: min(1180px, 100% - 48px); margin-inline: auto; }
+
+.lt-hero { margin: 0 0 clamp(22px, 3.6vh, 34px); }
+.lt-eyebrow {
+  display: flex; align-items: center; gap: 14px; margin: 0;
+  font-size: .7rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--lp-blue-600); line-height: 1.2;
+}
+.lt-eyebrow::before { content: ''; flex: none; width: 34px; height: 1.5px; background: currentColor; }
+.lg .lt-hero h1 { margin: 14px 0 14px; white-space: normal; font-size: clamp(2.2rem, 4.6vw, 3.4rem); color: var(--lp-navy-800); }
+.lt-lead { max-width: 46rem; font-size: 1.0625rem; line-height: 1.6; color: var(--lg-soft); }
+
+.lt-grid { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: clamp(20px, 3vw, 36px); align-items: start; }
+
+.lt-toc {
+  position: sticky; top: 118px; padding: 22px 20px;
+  background: #fff; border-radius: 26px; border: 1px solid rgba(255,255,255,.9);
+  box-shadow: 0 24px 50px -24px rgba(37, 99, 235, .3), 0 8px 24px -10px rgba(20, 60, 140, .1);
+}
+.lg .lt-toc h2 { margin: 0 0 12px; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--lp-blue-600); font-weight: 800; }
+.lt-toc ol { display: grid; gap: 2px; }
+.lt-toc a {
+  display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 12px;
+  font-size: .8rem; font-weight: 600; line-height: 1.35; color: var(--lg-soft);
+  transition: background .2s, color .2s;
+}
+.lt-toc a span {
+  flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--lp-blue-50); color: var(--lp-blue-600); font-size: .68rem; font-weight: 800;
+}
+.lt-toc a:hover { background: var(--lp-blue-50); color: var(--lp-blue-700); }
+
+.lt-doc {
+  padding: clamp(22px, 3.4vw, 40px);
+  background: #fff; border-radius: 30px; border: 1px solid rgba(255,255,255,.9);
+  box-shadow: 0 34px 70px -24px rgba(37, 99, 235, .36), 0 10px 30px -10px rgba(20, 60, 140, .12);
+}
+.lt-sec { scroll-margin-top: 120px; padding-bottom: clamp(20px, 3vh, 30px); margin-bottom: clamp(20px, 3vh, 30px); border-bottom: 1px solid var(--lp-line); }
+.lt-sec:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.lg .lt-sec h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-size: 1.2rem; letter-spacing: -.02em; line-height: 1.25; color: var(--lp-navy-800); }
+.lt-num {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
+  background: linear-gradient(145deg, #4f8cff, #1d4ed8); color: #fff;
+  font-size: .82rem; font-weight: 800; letter-spacing: 0;
+  box-shadow: 0 8px 16px -6px rgba(29, 78, 216, .55);
+}
+.lt-sec p { margin: 0 0 10px; font-size: .94rem; line-height: 1.7; color: #33446b; }
+.lt-sec p:last-child { margin-bottom: 0; }
+.lt-sec ul { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.lt-sec li { position: relative; padding-left: 22px; font-size: .94rem; line-height: 1.65; color: #33446b; }
+.lt-sec li::before { content: ''; position: absolute; left: 4px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--lp-blue-500); }
+.lt-sec strong { color: var(--lg-ink); font-weight: 700; }
+.lt-sec a { font-weight: 700; color: var(--lp-blue-600); }
+.lt-sec a:hover { text-decoration: underline; }
+.lt-contact { padding: 14px 18px !important; border-radius: 16px; background: var(--lp-blue-50); }
+
+.lt-note {
+  display: grid; gap: 8px; margin-top: clamp(20px, 3vh, 28px); padding: 18px 22px;
+  border-radius: 22px; background: rgba(255,255,255,.7); border: 1px solid var(--lp-line);
+}
+.lt-note p { margin: 0; font-size: .84rem; line-height: 1.6; color: var(--lp-muted); }
+.lt-note strong { color: var(--lg-ink); }
+
+@media (max-width: 900px) {
+  .lt-grid { grid-template-columns: minmax(0, 1fr); }
+  .lt-toc { position: static; }
+  .lt-toc ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .lt-wrap { width: min(100% - 32px, 1180px); }
+  .lt-toc ol { grid-template-columns: minmax(0, 1fr); }
+  .lt-doc { border-radius: 26px; }
+  .lt-eyebrow { font-size: .64rem; letter-spacing: .18em; }
+}
+
+/* Privacy Policy page (body.lg-doc) — in-card notice + actions */
+.lt-callout { display: grid; gap: 6px; margin-top: clamp(20px, 3vh, 28px); padding: 16px 20px; border-radius: 16px; background: var(--lp-blue-50); border: 1px solid var(--lp-line); }
+.lt-callout strong { font-size: .9rem; color: var(--lg-ink); font-weight: 700; }
+.lt-callout p { margin: 0; font-size: .84rem; line-height: 1.6; color: var(--lp-muted); }
+.lt-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.lt-actions .lp-btn { height: 40px; font-size: .85rem; }
+
+/* Contact page (body.lg-doc) */
+.lc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.2vw, 24px); }
+.lc-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: clamp(22px, 3vw, 32px); border-radius: 28px; background: #fff; border: 1px solid var(--lp-line); box-shadow: 0 1px 2px rgba(30,58,138,.04), 0 12px 32px -12px rgba(37,99,235,.14); }
+.lc-ico { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 14px; border-radius: 14px; background: var(--lp-blue-600); color: #fff; box-shadow: 0 8px 18px -6px rgba(37,99,235,.55); }
+.lc-ico-soft { margin-bottom: 0; background: var(--lp-blue-50); color: var(--lp-blue-700); box-shadow: none; flex: none; }
+.lc-label { font-size: .68rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--lp-blue-600); }
+.lc-value { font-size: clamp(1.15rem, 2vw, 1.5rem); font-weight: 800; letter-spacing: -.02em; color: var(--lp-navy-800); overflow-wrap: anywhere; }
+.lc-link { font-size: .84rem; font-weight: 700; color: var(--lp-blue-600); }
+.lc-link:hover, .lc-value:hover { text-decoration: underline; }
+.lc-office { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 18px; padding-block: 24px; }
+.lc-office-text { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.lc-office-text strong { font-size: 1.1rem; font-weight: 800; letter-spacing: -.01em; color: var(--lp-navy-800); }
+.lc-sub { font-size: .9rem; color: var(--lp-muted); }
+.lc-note { display: flex; align-items: flex-start; gap: 8px; max-width: 280px; margin: 0; padding-left: 24px; border-left: 1px solid var(--lp-line); font-size: .8rem; line-height: 1.5; color: var(--lp-muted); }
+.lc-note svg { flex: none; margin-top: 2px; color: var(--lp-blue-600); }
+@media (max-width: 767px) {
+  .lc-grid { grid-template-columns: minmax(0, 1fr); }
+  .lc-card { border-radius: 22px; }
+  .lc-office { flex-wrap: wrap; }
+  .lc-note { max-width: none; padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--lp-line); flex-basis: 100%; }
+}
+
+/* Help Center page (body.lg-doc) */
+.lh-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(16px, 2.2vw, 24px); align-items: start; }
+.lh-card { padding: clamp(22px, 3vw, 30px); border-radius: 28px; background: #fff; border: 1px solid var(--lp-line); box-shadow: 0 1px 2px rgba(30,58,138,.04), 0 12px 32px -12px rgba(37,99,235,.14); }
+.lg .lh-card h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; line-height: 1.3; color: var(--lp-navy-800); }
+.lg .lh-sub { margin: 16px 0 0; font-size: .8rem; color: var(--lp-muted); }
+.lh-faqlist { margin-top: 12px; }
+.lh-faqlist .faq-item { border-bottom: 1px solid var(--lp-line); }
+.lh-faqlist .faq-item:last-child { border-bottom: 0; }
+.lh-faqlist .faq-item summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; cursor: pointer; list-style: none; font-size: .9rem; font-weight: 600; color: var(--lp-navy-800); }
+.lh-faqlist .faq-item summary::-webkit-details-marker { display: none; }
+.lh-faqlist .faq-item summary svg { flex: none; color: #94a3b8; transition: transform .2s; }
+.lh-faqlist .faq-item[open] summary svg { transform: rotate(180deg); color: var(--lp-blue-600); }
+.lh-faqlist .faq-item summary:hover { color: var(--lp-blue-600); }
+.lh-faqlist .faq-item summary:focus-visible { outline: 2px solid var(--lp-blue-600); outline-offset: 2px; border-radius: 6px; }
+.lh-faqlist .faq-body { padding: 0 0 16px; font-size: .88rem; line-height: 1.65; color: #33446b; }
+.lh-faqlist .faq-body p, .lh-faqlist .faq-body li { margin: 0; color: #33446b; }
+.lh-faqlist .faq-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lh-faqlist .faq-body strong { color: var(--lg-ink); font-weight: 700; }
+.lh-side { display: grid; gap: clamp(16px, 2.2vw, 24px); }
+.lg .lh-contact { display: grid; gap: 20px; margin: 28px 0 0; padding: 0; list-style: none; }
+.lh-contact li { display: flex; align-items: flex-start; gap: 16px; }
+.lh-ico { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--lp-blue-50); color: var(--lp-blue-700); }
+.lh-contact div { display: grid; gap: 2px; min-width: 0; }
+.lh-label { font-size: .62rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--lp-blue-600); }
+.lh-contact strong { font-size: .84rem; font-weight: 600; line-height: 1.45; color: var(--lp-navy-800); }
+.lh-alert { padding: clamp(22px, 3vw, 28px); border-radius: 28px; background: var(--lp-blue-600); color: #fff; box-shadow: 0 16px 34px -14px rgba(37,99,235,.6); }
+.lg .lh-alert h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: .92rem; font-weight: 700; color: #fff; }
+.lh-alert p { margin: 0; font-size: .8rem; line-height: 1.7; color: rgba(255,255,255,.88); }
+@media (max-width: 899px) {
+  .lh-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .lh-card, .lh-alert { border-radius: 22px; }
+}

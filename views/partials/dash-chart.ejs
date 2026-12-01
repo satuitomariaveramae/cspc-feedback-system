@@ -15,7 +15,7 @@
         <% ticks.forEach(t => { %><span style="left: <%= (t / axisMax * 100).toFixed(2) %>%"></span><% }) %>
       </div>
       <% rows.forEach((r, i) => { %>
-        <div class="hchart-row">
+        <div class="hchart-row" title="<%= r.title %>: <%= r.c %>">
           <span class="hchart-label" title="<%= r.title %>"><%= r.label %></span>
           <div class="hchart-track">
             <div class="hchart-bar" style="width: <%= (r.c / axisMax * 100).toFixed(2) %>%; background: <%= colors[i % colors.length] %>"></div>

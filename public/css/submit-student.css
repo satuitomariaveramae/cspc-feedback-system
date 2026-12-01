@@ -1,0 +1,208 @@
+/* =====================================================================
+   Student "Submit Feedback" page — visual match of the supplied submit.pdf.
+   Every rule is scoped to body.sd-form-page, so no other page is touched.
+   Markup hooks used by submit.js / select.js are unchanged.
+   ===================================================================== */
+body.sd-form-page {
+  --ss-navy: #172b4d;
+  --ss-muted: #64748b;
+  --ss-faint: #94a3b8;
+  --ss-blue: #2563eb;
+  --ss-border: #e6eefa;
+  --ss-field: #f8fafc;
+  --ss-field-border: #e2e8f0;
+  --ss-shadow: 0 1px 2px rgba(30, 58, 138, .04), 0 8px 24px rgba(37, 99, 235, .08);
+  --ss-font: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* container width comes from student-dash.css (--sd-max / --sd-gutter), the same as the Dashboard */
+  background: var(--sd-bg);
+}
+
+/* ---------- Page header card ---------- */
+.ss-hero { padding-top: 24px; font-family: var(--ss-font); }
+.ss-hero-card {
+  display: flex; flex-direction: column; justify-content: center;
+  min-height: 148px; padding: 0 32px; border-radius: 20px;
+  border: 1px solid rgba(214, 224, 243, .7);
+  background: linear-gradient(110deg, #ffffff 0%, #ffffff 45%, #eff6ff 100%);
+  box-shadow: 0 1px 2px rgba(30, 58, 138, .04), 0 8px 22px rgba(30, 58, 138, .06);
+}
+.ss-eyebrow {
+  display: flex; align-items: center; gap: 14px;
+  font-size: 10px; font-weight: 600; letter-spacing: .22em; color: var(--ss-blue);
+}
+.ss-eyebrow::before { content: ''; width: 28px; height: 1px; background: var(--ss-blue); }
+.ss-hero-card h1 {
+  margin: 10px 0 0; font-size: 32px; line-height: 1.1; font-weight: 800;
+  letter-spacing: -0.02em; color: var(--ss-navy);
+}
+.ss-hero-card p { margin: 8px 0 0; max-width: 46ch; font-size: 14px; line-height: 1.5; color: var(--ss-muted); }
+
+/* ---------- Layout ---------- */
+body.sd-form-page .layout {
+  grid-template-columns: minmax(0, 1fr) 340px; gap: 24px;
+  padding-top: 32px; padding-bottom: 56px; font-family: var(--ss-font);
+}
+body.sd-form-page .col-side { gap: 24px; top: 88px; }
+body.sd-form-page .notice { border-radius: 14px; }
+
+/* ---------- Cards ---------- */
+body.sd-form-page .card {
+  background: #fff; border: 1px solid var(--ss-border); border-radius: 24px;
+  padding: 28px; margin-bottom: 24px; box-shadow: var(--ss-shadow);
+}
+body.sd-form-page .card-head { margin-bottom: 20px; }
+body.sd-form-page .card-head:has(> h2:only-child) { margin-bottom: 18px; } /* no description under heading */
+body.sd-form-page .card h2 { font-size: 17px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; color: var(--ss-navy); }
+body.sd-form-page .card-sub { margin-top: 4px !important; font-size: 13px; line-height: 1.5; color: var(--ss-muted); }
+
+/* ---------- Anonymous switch ---------- */
+body.sd-form-page .anon { gap: 12px; padding-left: 20px; font-size: 13px; font-weight: 500; color: var(--ss-navy); border-left-color: #e2e8f0; }
+body.sd-form-page .switch { width: 44px; height: 24px; background: #e2e8f0; }
+body.sd-form-page .switch::after { width: 20px; height: 20px; }
+body.sd-form-page .anon input:checked + .switch { background: var(--ss-blue); }
+body.sd-form-page .anon input:checked + .switch::after { transform: translateX(20px); }
+
+/* ---------- Fields ---------- */
+body.sd-form-page .grid-2 { gap: 20px; }
+body.sd-form-page .field, body.sd-form-page .grid-2 .field { margin-bottom: 20px; }
+body.sd-form-page .field:last-child { margin-bottom: 0; }
+body.sd-form-page .field > label, body.sd-form-page .field > legend { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--ss-navy); }
+body.sd-form-page .req { color: #ef4444; }
+/* the required asterisk disappears once its field has been filled in */
+body.sd-form-page .field:has(input:valid, textarea:valid, select:valid) .req { display: none; }
+body.sd-form-page input[type="text"], body.sd-form-page input[type="email"],
+body.sd-form-page select, body.sd-form-page textarea {
+  font-family: var(--ss-font); font-size: 13.5px; color: var(--ss-navy);
+  background: var(--ss-field); border: 1px solid var(--ss-field-border); border-radius: 12px; height: 44px; padding: 0 14px;
+}
+body.sd-form-page input[readonly] { color: var(--ss-faint); cursor: default; }
+body.sd-form-page textarea { height: 128px; min-height: 128px; padding: 14px; line-height: 1.6; resize: none; }
+body.sd-form-page ::placeholder { color: var(--ss-faint); }
+body.sd-form-page input:hover, body.sd-form-page select:hover, body.sd-form-page textarea:hover { border-color: #cbd5e1; }
+body.sd-form-page input:focus, body.sd-form-page select:focus, body.sd-form-page textarea:focus {
+  background: #fff; border-color: var(--ss-blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, .14);
+}
+body.sd-form-page .is-invalid, body.sd-form-page .is-invalid:focus { border-color: #ef4444 !important; }
+body.sd-form-page .input-icon > .icon { left: 16px; color: var(--ss-faint); }
+body.sd-form-page .input-icon input { padding-left: 42px !important; }
+body.sd-form-page .select > .icon { right: 16px; color: var(--ss-faint); }
+body.sd-form-page .select select:invalid { color: var(--ss-navy); }
+
+/* custom dropdown (select.js) — same look as the PDF's selects */
+body.sd-form-page .select.cs .cs-trigger {
+  font-family: var(--ss-font); font-size: 13.5px; color: var(--ss-navy);
+  background: var(--ss-field); border: 1px solid var(--ss-field-border); border-radius: 12px; height: 44px; padding: 0 40px 0 14px;
+}
+body.sd-form-page .select.cs .cs-trigger.is-placeholder { color: var(--ss-navy); }
+body.sd-form-page .select.cs .cs-trigger:hover { border-color: #cbd5e1; }
+body.sd-form-page .select.cs .cs-trigger:focus-visible, body.sd-form-page .select.cs.is-open .cs-trigger {
+  background: #fff; border-color: var(--ss-blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, .14);
+}
+body.sd-form-page .select.cs .cs-list { border-radius: 14px; border-color: var(--ss-border); font-family: var(--ss-font); }
+body.sd-form-page .select.cs .cs-opt { font-size: 13px; }
+body.sd-form-page .select.cs .cs-opt[aria-selected="true"] { color: var(--ss-blue); background: #eef4ff; }
+body.sd-form-page .select.cs.is-open > .icon { color: var(--ss-blue); }
+
+/* ---------- Submission-type pills ---------- */
+body.sd-form-page .type-field { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+body.sd-form-page .pills { gap: 8px; }
+body.sd-form-page .pill {
+  height: 40px; padding: 0 16px; gap: 8px; font-size: 13px; font-weight: 600; color: #475569;
+  border: 1px solid #dbe3f0; background: #fff;
+}
+body.sd-form-page .pill:hover { background: #f6f9ff; border-color: #c7d6f3; }
+body.sd-form-page .pills input:checked + .pill { background: var(--ss-blue); border-color: var(--ss-blue); color: #fff; }
+body.sd-form-page .pills input:focus-visible + .pill { box-shadow: 0 0 0 3px rgba(37, 99, 235, .25); }
+
+/* ---------- Message footer row ---------- */
+body.sd-form-page .textarea-foot { justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef2f7; }
+.ss-attach { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ss-faint); cursor: pointer; }
+.ss-attach:hover { color: var(--ss-blue); }
+body.sd-form-page .char-count { margin-left: auto; font-size: 12px; color: var(--ss-faint); }
+
+/* ---------- Satisfaction ---------- */
+body.sd-form-page .stars { display: inline-flex; gap: 8px; vertical-align: middle; margin-top: 2px; }
+body.sd-form-page .card:has(.stars) { padding-bottom: 32px; }
+body.sd-form-page .star { color: #cbd5e1; }
+body.sd-form-page .star.on { color: #f59e0b; }
+body.sd-form-page .hint { display: inline-block; margin: 0 0 0 16px !important; vertical-align: middle; margin-top: 4px !important; font-size: 13px; color: var(--ss-muted); }
+
+/* ---------- Actions ---------- */
+body.sd-form-page .actions { gap: 12px; padding-bottom: 0; }
+body.sd-form-page .privacy-note { flex: 0 1 262px; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.5; color: var(--ss-muted); }
+body.sd-form-page .privacy-note .icon { margin-top: 2px; color: #10b981; }
+body.sd-form-page .btn { height: 48px; padding: 0 24px; border-radius: 14px; font-family: var(--ss-font); font-size: 13.5px; font-weight: 600; }
+body.sd-form-page .btn-ghost { padding: 0 26px; background: #fff; border: 1px solid var(--ss-border); color: var(--ss-navy); box-shadow: 0 1px 2px rgba(30, 58, 138, .05); }
+body.sd-form-page .btn-ghost:hover { background: #f8fbff; border-color: #d3e0f6; }
+body.sd-form-page .btn-primary { padding: 0 28px; background: var(--ss-blue); box-shadow: 0 10px 24px -6px rgba(37, 99, 235, .55); }
+body.sd-form-page .btn-primary:hover { background: #1d4fd8; }
+body.sd-form-page .btn:focus-visible { outline: 3px solid rgba(37, 99, 235, .3); }
+
+/* ---------- Send Files card ---------- */
+body.sd-form-page .side-card {
+  background: #fff; border: 1px solid var(--ss-border); border-radius: 24px; padding: 24px; box-shadow: var(--ss-shadow);
+}
+body.sd-form-page .send-files .sf-head { margin-bottom: 16px; }
+.sf-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+body.sd-form-page .side-card h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--ss-navy); }
+.ss-count { flex: none; padding: 4px 10px; border-radius: 999px; background: #e8effd; color: #1d4ed8; font-size: 11px; font-weight: 600; line-height: 1.3; }
+.ss-count[hidden] { display: none; }
+body.sd-form-page .sf-drop {
+  gap: 4px; padding: 24px 14px; min-height: 146px; justify-content: center;
+  border: 2px dashed #bccdf6; border-radius: 16px; background: #f6f9ff;
+}
+body.sd-form-page .sf-drop:hover, body.sd-form-page .sf-drop.is-over { border-color: var(--ss-blue); background: #eef4ff; }
+body.sd-form-page .sf-drop-icon { width: 44px; height: 44px; border-radius: 12px; background: #fff; color: var(--ss-blue); box-shadow: 0 4px 12px rgba(30, 58, 138, .1); margin-bottom: 8px; }
+body.sd-form-page .sf-drop-title { font-size: 13px; font-weight: 600; color: var(--ss-navy); }
+body.sd-form-page .sf-drop-sub { font-size: 12.5px; color: var(--ss-navy); }
+body.sd-form-page .sf-browse { color: var(--ss-blue); font-weight: 700; }
+body.sd-form-page .sf-limits { margin-top: 10px !important; font-size: 10.5px; color: var(--ss-faint); }
+body.sd-form-page .sf-list { gap: 8px; margin-top: 14px; }
+body.sd-form-page .sf-item { padding: 8px 12px 8px 8px; gap: 12px; border: 1px solid var(--ss-border); border-radius: 14px; min-height: 53px; }
+body.sd-form-page .sf-thumb { width: 36px; height: 36px; border-radius: 10px; background: #fef2f2; color: #ef4444; }
+body.sd-form-page .sf-thumb .sf-ext { font-size: 9px; font-weight: 800; }
+body.sd-form-page .sf-name { font-size: 13px; font-weight: 600; color: var(--ss-navy); }
+body.sd-form-page .sf-size { font-size: 11px; color: var(--ss-faint); }
+body.sd-form-page .sf-remove { width: 24px; height: 24px; color: var(--ss-faint); }
+body.sd-form-page .sf-remove .icon { width: 14px; height: 14px; }
+
+/* ---------- Need help card ---------- */
+body.sd-form-page .help-card {
+  background: linear-gradient(135deg, #3b7bf3 0%, #2455cf 55%, #1e3fae 100%);
+  border-radius: 24px; padding: 24px; color: #fff; box-shadow: 0 20px 40px -12px rgba(37, 99, 235, .45);
+}
+body.sd-form-page .help-card::before, body.sd-form-page .help-card::after { display: none; }
+body.sd-form-page .help-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(255, 255, 255, .18); margin-bottom: 16px; }
+body.sd-form-page .help-card h3 { margin: 0 0 6px; font-size: 16px; font-weight: 700; color: #fff; }
+body.sd-form-page .help-card p { margin-bottom: 16px; font-size: 12.5px; line-height: 1.6; color: rgba(255, 255, 255, .82); }
+body.sd-form-page .help-card ul { gap: 10px; }
+body.sd-form-page .help-card li { gap: 10px; font-size: 13px; font-weight: 500; }
+body.sd-form-page .help-card a { color: #fff; }
+
+/* ---------- Footer ---------- */
+.ss-footer { background: #fff; border-top: 1px solid var(--ss-border); font-family: var(--ss-font); }
+.ss-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 80px; }
+.ss-footer-brand { display: inline-flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--ss-navy); }
+.ss-footer-brand img { width: 32px; height: 32px; border-radius: 50%; }
+.ss-footer-brand strong { font-weight: 700; }
+.ss-footer-copy { font-size: 12.5px; color: var(--ss-faint); text-align: center; }
+.ss-footer-links { display: flex; gap: 24px; }
+.ss-footer-links a { font-size: 12.5px; color: var(--ss-muted); }
+.ss-footer-links a:hover { color: var(--ss-blue); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1023px) {
+  body.sd-form-page .layout { grid-template-columns: minmax(0, 1fr); }
+  body.sd-form-page .col-side { position: static; }
+}
+@media (max-width: 767px) {
+  .ss-hero-card { padding: 22px 20px; min-height: 0; }
+  .ss-hero-card h1 { font-size: 28px; }
+  body.sd-form-page .card { padding: 22px 20px; border-radius: 20px; }
+  .ss-footer-inner { flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 16px; padding-bottom: 16px; }
+  .ss-footer-copy { text-align: left; }
+}
+@media (max-width: 639px) {
+  body.sd-form-page .anon { padding-left: 0; border-left: 0; }
+  body.sd-form-page .privacy-note { flex-basis: 100%; }
+}

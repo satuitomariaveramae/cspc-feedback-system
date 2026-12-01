@@ -1,0 +1,65 @@
+<%
+  // Locals: rows [{label, c}], colors []
+  const _total = rows.reduce((a, r) => a + r.c, 0);
+  const _R = 50, _SW = 30, _C = 2 * Math.PI * _R;
+  let _acc = 0;
+%>
+<% if (_total === 0) { %>
+  <p class="dash-empty">No data yet.</p>
+<% } else { %>
+  <div class="donut" id="dashDonut">
+    <div class="donut-chart">
+      <svg viewBox="0 0 140 140" role="img" aria-label="Feedback by category">
+        <g transform="rotate(-90 70 70)">
+          <% rows.forEach((r, i) => {
+               const len = r.c / _total * _C;
+               const off = -_acc; _acc += len; %>
+            <circle class="donut-seg" cx="70" cy="70" r="<%= _R %>" fill="none"
+              stroke="<%= colors[i % colors.length] %>" stroke-width="<%= _SW %>"
+              stroke-dasharray="<%= len.toFixed(3) %> <%= (_C - len).toFixed(3) %>" stroke-dashoffset="<%= off.toFixed(3) %>"
+              data-i="<%= i %>" data-label="<%= r.label %>" data-count="<%= r.c %>" tabindex="0">
+              <title><%= r.label %>: <%= r.c %> (<%= Math.round(r.c / _total * 100) %>%)</title>
+            </circle>
+          <% }) %>
+        </g>
+      </svg>
+      <div class="donut-center" id="donutCenter" aria-live="polite"><strong></strong><span></span></div>
+    </div>
+    <ul class="donut-legend">
+      <% rows.forEach((r, i) => { %>
+        <li data-i="<%= i %>" title="<%= r.label %>: <%= r.c %>">
+          <span class="dot" style="background: <%= colors[i % colors.length] %>"></span>
+          <span class="lbl"><%= r.label %></span>
+          <span class="pct"><%= Math.round(r.c / _total * 100) %>%</span>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+  <script>
+    (function () {
+      var root = document.getElementById('dashDonut'); if (!root) return;
+      var segs = root.querySelectorAll('.donut-seg'), items = root.querySelectorAll('.donut-legend li');
+      var c = document.getElementById('donutCenter'), n = c.querySelector('strong'), l = c.querySelector('span');
+      function on(i) {
+        root.classList.add('has-active');
+        segs.forEach(function (s) { s.classList.toggle('is-on', s.dataset.i === i); });
+        items.forEach(function (li) { li.classList.toggle('is-on', li.dataset.i === i); });
+        var s = segs[+i]; n.textContent = s.dataset.count; l.textContent = s.dataset.label; c.classList.add('show');
+      }
+      function off() {
+        root.classList.remove('has-active'); c.classList.remove('show');
+        segs.forEach(function (s) { s.classList.remove('is-on'); });
+        items.forEach(function (li) { li.classList.remove('is-on'); });
+      }
+      segs.forEach(function (s) {
+        s.addEventListener('mouseenter', function () { on(s.dataset.i); });
+        s.addEventListener('focus', function () { on(s.dataset.i); });
+        s.addEventListener('mouseleave', off); s.addEventListener('blur', off);
+      });
+      items.forEach(function (li) {
+        li.addEventListener('mouseenter', function () { on(li.dataset.i); });
+        li.addEventListener('mouseleave', off);
+      });
+    })();
+  </script>
+<% } %>

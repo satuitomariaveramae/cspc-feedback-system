@@ -57,11 +57,99 @@ const db = { pool, all, get, run, toSqlDate };
 // ---------- Schema + default admin (runs once at startup) ----------
 async function initDb() {
   const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+  // Was the student_records table already there? (used to seed the sample record once)
+  const existed = await get(
+    `SELECT COUNT(*) AS c FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'student_records'`
+  );
+  const studentRecordsIsNew = existed.c === 0;
+
   const statements = schema
     .split(/;\s*(?:\r?\n|$)/)
     .map((s) => s.replace(/^\s*--.*$/gm, '').trim())
     .filter(Boolean);
   for (const stmt of statements) await run(stmt);
+
+  // Link feedback to the student account that submitted it (added with the Student Dashboard).
+  const hasCol = await get(
+    `SELECT COUNT(*) AS c FROM information_schema.columns
+      WHERE table_schema = DATABASE() AND table_name = 'feedbacks' AND column_name = 'student_account_id'`
+  );
+  if (hasCol.c === 0) {
+    await run('ALTER TABLE feedbacks ADD COLUMN student_account_id INT UNSIGNED NULL AFTER student_id');
+    await run('ALTER TABLE feedbacks ADD KEY idx_feedbacks_student (student_account_id)');
+    console.log('Migrated: feedbacks.student_account_id added');
+  }
+
+  // Student password recovery (verification code + reset link) columns, added
+  // after the students table first shipped.
+  const hasReset = await get(
+    `SELECT COUNT(*) AS c FROM information_schema.columns
+      WHERE table_schema = DATABASE() AND table_name = 'students' AND column_name = 'reset_token_hash'`
+  );
+  if (hasReset.c === 0) {
+    await run('ALTER TABLE students ADD COLUMN reset_token_hash VARCHAR(255) NULL');
+    await run('ALTER TABLE students ADD COLUMN reset_token_expires DATETIME NULL');
+    await run('ALTER TABLE students ADD COLUMN reset_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0');
+    console.log('Migrated: students password-reset columns added');
+  }
+
+  // My Profile page: school-verified academic details live on the official record
+  // (read-only for students); the student-editable contact number lives on the account.
+  const hasCourse = await get(
+    `SELECT COUNT(*) AS c FROM information_schema.columns
+      WHERE table_schema = DATABASE() AND table_name = 'student_records' AND column_name = 'course'`
+  );
+  if (hasCourse.c === 0) {
+    await run('ALTER TABLE student_records ADD COLUMN course VARCHAR(150) NULL');
+    await run('ALTER TABLE student_records ADD COLUMN year_level VARCHAR(30) NULL');
+    await run('ALTER TABLE student_records ADD COLUMN section VARCHAR(30) NULL');
+    console.log('Migrated: student_records course / year_level / section added');
+  }
+  const hasContact = await get(
+    `SELECT COUNT(*) AS c FROM information_schema.columns
+      WHERE table_schema = DATABASE() AND table_name = 'students' AND column_name = 'contact_number'`
+  );
+  if (hasContact.c === 0) {
+    await run('ALTER TABLE students ADD COLUMN contact_number VARCHAR(20) NULL');
+    await run('ALTER TABLE students ADD COLUMN profile_updated_at DATETIME NULL');
+    console.log('Migrated: students contact_number added');
+  }
+
+  // Edit Profile: separate name parts + profile picture (stored under /uploads/avatars).
+  // Each column is checked on its own, so a partly-migrated database is also repaired.
+  const profileCols = {
+    first_name: 'VARCHAR(80) NULL',
+    middle_name: 'VARCHAR(80) NULL',
+    last_name: 'VARCHAR(80) NULL',
+    avatar_file: 'VARCHAR(100) NULL'
+  };
+  for (const [col, def] of Object.entries(profileCols)) {
+    const has = await get(
+      `SELECT COUNT(*) AS c FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'students' AND column_name = ?`,
+      [col]
+    );
+    if (Number(has.c) === 0) {
+      await run(`ALTER TABLE students ADD COLUMN ${col} ${def}`);
+      console.log('Migrated: students.' + col + ' added');
+    }
+  }
+
+  // Initial sample student record (only when the table is first created, so a
+  // record the admin later deletes is not silently re-added on restart).
+  if (studentRecordsIsNew) {
+    await run(
+      'INSERT IGNORE INTO student_records (full_name, student_id, cspc_email, status, course, year_level, section) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ['Maria Vera Mae O. Satuito', '2412860', 'marsatuito@my.cspc.edu.ph', 'Active', 'BS Information Technology', '3rd Year', 'D']
+    );
+    console.log('Seeded sample student record: 2412860');
+  }
+
+  // Vera (2412860): BS Information Technology, 3rd Year, Section D. Only fills blanks or the earlier placeholder.
+  await run(
+    `UPDATE student_records SET course = 'BS Information Technology', year_level = '3rd Year', section = 'D'
+      WHERE student_id = '2412860' AND (section IS NULL OR section = 'IT 3A')`
+  );
 
   const { c } = await get('SELECT COUNT(*) AS c FROM admins');
   if (c === 0) {

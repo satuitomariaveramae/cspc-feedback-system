@@ -1,0 +1,70 @@
+/* Admin Login — extras on top of landing.css + login.css (shared with the Student Login).
+   Everything is scoped to body.lg-admin, so no other page is affected. */
+
+/* a slightly taller card (terms row): let the page scroll instead of clipping on short windows */
+.lg-admin { height: auto; min-height: 100dvh; overflow-x: hidden; overflow-y: auto; }
+.lg-admin .lg-card { padding: clamp(18px, 2.6vh, 26px) 30px; }
+.lg-admin .lg-sub { margin-bottom: clamp(22px, 3.4vh, 30px); }
+.lg-admin .lg-forgot { margin: -2px 0 16px auto; }
+
+/* CSPC logo with a small admin shield badge */
+.lga-logo { position: relative; align-self: center; display: inline-block; margin-bottom: clamp(18px, 2.8vh, 24px); }
+.lga-logo .lg-logo { margin: 3px 0 0; display: block; }
+.lga-badge {
+  position: absolute; right: -6px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; border: 2px solid #fff;
+  background: linear-gradient(145deg, #2f6df0, #1d4ed8);
+  box-shadow: 0 6px 12px -4px rgba(29, 78, 216, .6);
+}
+.lga-badge svg { width: 12px; height: 12px; }
+
+.lg-admin .lg-title { font-size: 1.4rem; }
+.lg-admin .fx-error { margin-top: 6px; }
+
+@media (max-width: 1024px) {
+  .lg-admin .lg-hero { display: flex; }
+}
+@media (max-width: 640px) {
+  .lg-admin .lg-card { padding: 22px 20px; }
+}
+
+/* hero heading: "Manage Your Campus." / "Make an Impact." on two lines */
+.lg-admin .lg-hero h1 { white-space: normal; line-height: 1.04; }
+.lg-admin .lg-hero h1 em { display: block; }
+@media (min-width: 1025px) {
+  .lg-admin .lg-hero h1 { font-size: clamp(2.3rem, min(4vw, 6.2vh), 3.3rem); }
+  .lg-admin .lg-lead { max-width: 30rem; }
+}
+
+/* ---------- decorative admin background (icons + small labels), behind everything ---------- */
+.lg-admin .lp-nav-wrap, .lg-admin .lg-main { position: relative; z-index: 1; }
+.lga-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; user-select: none; }
+.lga-deco { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--lp-blue-600); opacity: .10; }
+.lga-deco svg { width: 100%; height: auto; }
+.lga-deco em {
+  font-style: normal; font-size: .62rem; font-weight: 700; letter-spacing: .26em; text-transform: uppercase; white-space: nowrap;
+}
+.lga-d1 { left: 3%;  top: 22%; width: 74px; transform: rotate(-8deg); }
+.lga-d2 { left: 44%; top: 15%; width: 62px; transform: rotate(6deg); }
+.lga-d3 { left: 36%; bottom: 6%; width: 70px; transform: rotate(-5deg); }
+.lga-d4 { right: 4%; bottom: 8%; width: 66px; transform: rotate(10deg); }
+.lga-d5 { right: 30%; top: 8%;  width: 58px; transform: rotate(-6deg); }
+.lga-d6 { left: 2%;  bottom: 7%; width: 64px; transform: rotate(7deg); }
+@media (max-width: 1024px) { .lga-d2, .lga-d3, .lga-d5 { display: none; } }
+@media (max-width: 640px)  { .lga-deco { opacity: .07; } .lga-d1, .lga-d4, .lga-d6 { width: 48px; } .lga-deco em { display: none; } }
+
+/* ---------- recovery steps (Forgot Password) : same card, content-sized ---------- */
+.lg-admin-rec .lg-card .lg-field { margin-bottom: 14px; }
+.lg-admin-rec .lg-card .lg-field label { margin-bottom: 8px; }
+.lg-admin-rec .lg-card .lg-pw { margin-top: 14px; }
+.lg-admin-rec .lg-fp-link { margin-top: 18px; }
+.lg-admin-rec .lg-fp-note { margin-top: 16px; }
+.lg-admin-rec .lg-card form .lg-btn { margin-top: 4px; }
+.lg-admin-done .lg-card { text-align: center; }
+.lg-admin-done .lg-okbadge { margin: 2px 0 16px; }
+.lg-admin-done .lg-sub { margin-bottom: 24px; }
+.lg-admin-done .lg-btn, .lg-admin-done .lg-btn:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+
+/* Top bar: identical size to the Student Login top bar. The student bar is 62px tall because it
+   holds the 44px "Back to Home" button; the admin bar has no button, so the height is fixed here. */
+.lg-admin .lp-nav { min-height: 62px; box-sizing: border-box; align-items: center; }

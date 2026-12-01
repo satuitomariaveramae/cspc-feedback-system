@@ -473,3 +473,108 @@ body.notif-open .dash-top::after { opacity: 1; }
 .dash-range .select.cs .cs-opt.is-active { background: #f3f4f6; }
 .dash-range .select.cs .cs-opt[aria-selected="true"] { color: var(--brand-blue); font-weight: 600; background: #eff6ff; }
 .dash-range .select.cs .cs-opt[aria-selected="true"] .cs-check { display: block; }
+
+/* ---------- Student Records ---------- */
+.dash-btn-add { gap: 8px; border: 0; cursor: pointer; font-family: inherit; height: 42px; }
+.dash-btn-add svg { width: 16px; height: 16px; }
+.stu-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.stu-stat { padding: 18px 22px; display: flex; flex-direction: column; gap: 6px; }
+.stu-stat span { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.stu-stat strong { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; }
+.stu-filter-form { grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(150px, 1fr)) auto; }
+.stu-table { min-width: 900px; }
+.stu-table .stu-name { max-width: 280px; white-space: normal; }
+.stu-table .stu-email { word-break: break-all; }
+.stu-actions { display: inline-flex; gap: 6px; align-items: center; }
+.stu-actions .dash-btn-view { border: 0; cursor: pointer; font-family: inherit; }
+.stu-actions .stu-del:hover { background: #fee2e2; color: #b91c1c !important; }
+.stu-inline { margin: 0; display: inline; }
+.stu-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 28px; border-top: 1px solid var(--line); font-size: 0.8rem; color: var(--muted); }
+.stu-pager > div { display: flex; align-items: center; gap: 8px; }
+.stu-page { font-weight: 600; color: var(--text); }
+.stu-dialog { max-width: 460px; }
+.stu-note { margin-bottom: 16px !important; }
+.stu-note.is-error { color: #b91c1c !important; }
+.stu-field { margin-bottom: 14px; }
+.dash-dialog .stu-danger { background: #dc2626; box-shadow: 0 6px 14px rgba(220,38,38,0.25); }
+.dash-dialog .stu-danger:hover { background: #b91c1c; }
+@media (max-width: 1100px) {
+  .stu-filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .stu-stats { grid-template-columns: 1fr; }
+  .stu-filter-form { grid-template-columns: 1fr; }
+  .stu-pager { padding: 14px 20px; }
+}
+
+/* ---- Admin feedback detail: attachments gallery ---- */
+.adm-attach { margin-top: 22px; }
+.adm-attach-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.adm-attach-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.64rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.adm-count { background: #dbe7ff; color: #1d4ed8; border-radius: 999px; padding: 1px 8px; font-size: 0.7rem; letter-spacing: 0; }
+.adm-attach-sum { font-size: 0.76rem; color: var(--muted); }
+.adm-attach-empty { margin: 0; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: 0.86rem; }
+.adm-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.adm-file { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.adm-thumb { position: relative; display: flex; align-items: center; justify-content: center; height: 150px; background: #eef2fa; overflow: hidden; }
+.adm-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.adm-file-pdf .adm-thumb { background: #fdecec; color: #b91c1c; }
+.adm-doc { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.adm-tag { position: absolute; top: 8px; left: 8px; z-index: 1; background: rgba(17,24,39,.78); color: #fff; font-size: 0.6rem; font-weight: 600; letter-spacing: 0.08em; padding: 3px 7px; border-radius: 6px; }
+.adm-meta { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+.adm-meta-text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.adm-name { font-size: 0.82rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-sub { font-size: 0.72rem; color: var(--muted); }
+.adm-dl { display: inline-flex; padding: 6px; border-radius: 8px; color: #475569; }
+.adm-dl:hover { background: #eef2fa; color: #1d4ed8; }
+.adm-lb { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; background: rgba(10,18,40,.84); }
+.adm-lb[hidden] { display: none; }
+.adm-lb-close { position: absolute; top: 14px; right: 18px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255,255,255,.15); color: #fff; font-size: 24px; cursor: pointer; }
+.adm-lb-stage { width: min(1000px, 100%); max-height: calc(100vh - 120px); display: flex; justify-content: center; }
+.adm-lb-stage img { max-width: 100%; max-height: calc(100vh - 120px); border-radius: 10px; background: #000; }
+.adm-lb-stage iframe { width: 100%; height: calc(100vh - 120px); border: 0; border-radius: 10px; background: #fff; }
+.adm-lb-bar { display: flex; align-items: center; gap: 14px; color: #fff; font-size: 0.8rem; }
+.adm-lb-dl { color: #fff; background: #2563eb; padding: 6px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; }
+@media (max-width: 520px) { .adm-grid { grid-template-columns: repeat(2, 1fr); } .adm-thumb { height: 120px; } }
+
+/* ---------- Feedback Details: compact spacing (desktop only) ----------
+   Spacing/height tweaks only; design, layout and colours are unchanged. */
+@media (min-width: 1001px) {
+  .dash-main:has(.dash-detail-grid) { padding: 16px 30px 16px; }
+  .dash-main:has(.dash-detail-grid) .dash-back { margin-bottom: 10px; }
+  .dash-detail-grid { gap: 14px; }
+  .dash-detail-grid .dash-card { padding: 18px 22px; }
+
+  .dash-detail-subject { font-size: 1.35rem; line-height: 1.2; margin: 8px 0 10px; }
+  .dash-chip { padding: 4px 11px; }
+  .dash-message { margin-top: 12px; padding: 12px 16px; line-height: 1.5; }
+
+  .adm-attach { margin-top: 14px; }
+  .adm-attach-head { margin-bottom: 8px; }
+  .adm-attach-empty { padding: 10px 14px; }
+  .adm-grid { gap: 10px; }
+  .adm-thumb { height: 96px; }
+  .adm-meta { padding: 6px 10px; }
+
+  .dash-submitter { margin-top: 14px; padding-top: 12px; }
+  .dash-submitter h3 { margin-bottom: 6px; }
+  .dash-submitter dl { gap: 3px; margin-bottom: 2px; }
+  .dash-submitter .small { margin-top: 4px; }
+
+  .dash-manage h2 { margin-bottom: 12px; }
+  .dash-manage .dash-field { margin-bottom: 12px; }
+  .dash-manage .dash-field label { margin-bottom: 5px; }
+  .dash-manage .dash-field textarea { min-height: 90px; padding: 10px 14px; }
+  .dash-manage .dash-field .select.cs .cs-trigger,
+  .dash-manage .dash-field select { height: 38px; }
+  .dash-manage .dash-btn-block { height: 40px; }
+}
+
+/* Student Records: program / year / section column and dialog fields */
+.stu-prog { min-width: 190px; line-height: 1.35; }
+.stu-prog span { display: block; }
+.stu-prog-main { font-weight: 600; color: var(--text); }
+.stu-prog-sub { font-size: 0.82rem; color: #6b7280; }
+.stu-opt { font-weight: 500; font-size: 0.78rem; color: #9ca3af; }
+.stu-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stu-table { min-width: 1060px; }

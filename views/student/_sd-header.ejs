@@ -1,0 +1,96 @@
+<%
+  const _parts = String(student.full_name || 'S').trim().split(/\s+/);
+  const _initials = ((_parts[0] || 'S')[0] + (_parts.length > 1 ? _parts[_parts.length - 1][0] : '')).toUpperCase();
+  const _avatarUrl = student.avatar_url || '';
+  // "BS Information Technology" -> BSIT, "Bachelor of Science in Information Technology" -> BSIT.
+  // Words already written in capitals (BS, BSc-style codes) are kept whole; filler words are skipped.
+  const _prog = String(student.course || '').split(/[\s,]+/).filter(function (w) { return w && !/^(of|in|and|the|major|with|for)$/i.test(w); })
+    .map(function (w) { return /^[A-Z]{2,}$/.test(w) ? w : w[0].toUpperCase(); }).join('');
+  const _act = (typeof sdActive !== 'undefined') ? sdActive : '';
+  const _notif = (typeof sdNotif !== 'undefined' && sdNotif) ? sdNotif : [];
+%>
+<header class="sd-header">
+  <div class="sd-container sd-header-inner">
+    <a href="/student/dashboard" class="sd-brand">
+      <img src="/images/cspc-logo-sm.png" alt="CSPC seal" width="40" height="40">
+      <span class="sd-brand-text">
+        <strong>CSPC Feedback</strong>
+        <small>STUDENT FEEDBACK / SUGGESTION SYSTEM</small>
+      </span>
+    </a>
+
+    <nav class="sd-nav" aria-label="Main">
+      <a href="/student/dashboard" class="<%= (_act === 'dashboard' || _act === 'submissions') ? 'active' : '' %>"<%- (_act === 'dashboard' || _act === 'submissions') ? ' aria-current="page"' : '' %>>Dashboard</a>
+      <a href="/student/submit" class="<%= _act === 'submit' ? 'active' : '' %>"<%- _act === 'submit' ? ' aria-current="page"' : '' %>>Submit Feedback</a>
+      <a href="/student/track" class="<%= _act === 'track' ? 'active' : '' %>"<%- _act === 'track' ? ' aria-current="page"' : '' %>>Track Status</a>
+    </nav>
+
+    <div class="sd-tools">
+      <div class="sd-notif" id="sdNotif">
+        <button type="button" class="sd-icon-btn" id="sdBell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+          <%- sdIcon('bell', 20) %>
+          <% if (_notif.length) { %><span class="sd-badge"><%= _notif.length %></span><% } %>
+        </button>
+        <div class="sd-notif-panel" id="sdNotifPanel" hidden>
+          <div class="sd-notif-head">Updates on your tickets</div>
+          <% if (_notif.length === 0) { %>
+            <div class="sd-notif-empty">You're all caught up.</div>
+          <% } else { %>
+            <ul>
+              <% _notif.forEach(function (n) { %>
+                <li><a href="/student/track?ticket=<%= n.id %>">
+                  <span class="sd-notif-top"><b><%= n.ticket_no %></b><em><%= n.text %></em></span>
+                  <span class="sd-notif-sub"><%= n.subject %></span>
+                  <span class="sd-notif-time"><%= n.ago %></span>
+                </a></li>
+              <% }) %>
+            </ul>
+          <% } %>
+          <a href="/student/track" class="sd-notif-foot">Track all tickets</a>
+        </div>
+      </div>
+
+      <span class="sd-sep" aria-hidden="true"></span>
+      <div class="sd-profile" id="sdProfile">
+        <button type="button" class="sd-profile-btn" id="sdProfileBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sdProfileMenu">
+          <span class="sd-avatar" id="sdHdrAvatar" aria-hidden="true"><% if (_avatarUrl) { %><img src="<%= _avatarUrl %>" alt=""><% } else { %><%= _initials %><% } %></span>
+          <span class="sd-profile-meta">
+            <span class="sd-profile-name"><span id="sdHdrName"><%= student.full_name %></span> <span class="sd-profile-chev" aria-hidden="true">&#9660;</span></span>
+            <span class="sd-profile-role">Student<% if (_prog) { %> &middot; <span id="sdHdrProg"><%= _prog %></span><% } %></span>
+          </span>
+        </button>
+        <div class="sd-profile-menu" id="sdProfileMenu" role="menu" hidden>
+          <a href="/student/profile" role="menuitem">Profile Information</a>
+          <div class="sd-profile-sep" role="none">
+            <button type="button" role="menuitem" class="sd-profile-logout" id="sdLogoutOpen">Log Out</button>
+          </div>
+        </div>
+      </div>
+      <div class="sd-modal" id="sdLogoutModal" hidden>
+        <div class="sd-modal-card" role="dialog" aria-modal="true" aria-labelledby="sdLogoutTitle">
+          <h2 id="sdLogoutTitle">Log out?</h2>
+          <p>Are you sure you want to log out of your account?</p>
+          <form action="/student/logout" method="POST" class="sd-modal-actions">
+            <button type="button" class="sd-modal-cancel" id="sdLogoutCancel">Cancel</button>
+            <button type="submit" class="sd-modal-confirm">Log Out</button>
+          </form>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var btn = document.getElementById('sdProfileBtn'), menu = document.getElementById('sdProfileMenu');
+          if (!btn || !menu) return;
+          function set(open) { menu.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+          btn.addEventListener('click', function (e) { e.stopPropagation(); set(menu.hidden); });
+          document.addEventListener('click', function (e) { if (!menu.contains(e.target)) set(false); });
+          var modal = document.getElementById('sdLogoutModal'), openBtn = document.getElementById('sdLogoutOpen'), cancel = document.getElementById('sdLogoutCancel');
+          function showModal(show) { modal.hidden = !show; if (show) cancel.focus(); else openBtn.focus(); }
+          openBtn.addEventListener('click', function () { set(false); showModal(true); });
+          cancel.addEventListener('click', function () { showModal(false); });
+          modal.addEventListener('click', function (e) { if (e.target === modal) showModal(false); });
+          document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!modal.hidden) showModal(false); else { set(false); btn.focus(); } } });
+        })();
+      </script>
+    </div>
+  </div>
+</header>

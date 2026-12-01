@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('_sd-head') %>
+  <link rel="stylesheet" href="/css/track-status.css">
+</head>
+<body class="sd-body">
+  <%- include('_sd-header') %>
+
+  <%
+    const link = (o) => {
+      const p = new URLSearchParams();
+      const st = o.status !== undefined ? o.status : tab;
+      if (st && st !== 'all') p.set('status', st);
+      if (q) p.set('q', q);
+      if (o.ticket) p.set('ticket', o.ticket);
+      const s = p.toString();
+      return '/student/track' + (s ? '?' + s : '');
+    };
+    const hasReply = Boolean(sel && sel.admin_notes && String(sel.admin_notes).trim());
+    const isDone = Boolean(sel && (sel.status === 'Resolved' || sel.status === 'Closed'));
+  %>
+
+  <main class="sd-main tk-main">
+    <div class="sd-container">
+
+      <!-- Page header -->
+      <section class="tk-head">
+        <div class="tk-head-text">
+          <h1>Track Status</h1>
+          <p>Follow your feedback tickets, see their progress, and read administrator updates.</p>
+        </div>
+        <div class="tk-head-tools">
+          <form action="/student/track" method="GET" class="tk-search" role="search">
+            <% if (tab !== 'all') { %><input type="hidden" name="status" value="<%= tab %>"><% } %>
+            <%- sdIcon('search', 16) %>
+            <input type="search" name="q" value="<%= q %>" placeholder="Search ticket, subject or department" maxlength="100" aria-label="Search my tickets">
+          </form>
+          <a href="/student/submit" class="tk-btn"><%- sdIcon('plus', 16) %> Submit Feedback</a>
+        </div>
+      </section>
+
+      <!-- Ticket summary (counts straight from the database) -->
+      <section class="tk-stats" aria-label="Ticket summary">
+        <a class="tk-stat tk-stat-total<%= tab === 'all' ? ' is-active' : '' %>" href="<%= link({ status: 'all' }) %>">
+          <span class="tk-stat-top"><span class="tk-stat-label">Total Tickets</span><span class="tk-stat-ico"><%- sdIcon('ticket', 18) %></span></span>
+          <strong><%= counts.total %></strong>
+        </a>
+        <a class="tk-stat tk-stat-pending<%= tab === 'pending' ? ' is-active' : '' %>" href="<%= link({ status: 'pending' }) %>">
+          <span class="tk-stat-top"><span class="tk-stat-label">Pending</span><span class="tk-stat-ico"><%- sdIcon('clock', 18) %></span></span>
+          <strong><%= counts.pending %></strong>
+        </a>
+        <a class="tk-stat tk-stat-investigating<%= tab === 'investigating' ? ' is-active' : '' %>" href="<%= link({ status: 'investigating' }) %>">
+          <span class="tk-stat-top"><span class="tk-stat-label">Under Review</span><span class="tk-stat-ico"><%- sdIcon('search', 18) %></span></span>
+          <strong><%= counts.investigating %></strong>
+        </a>
+        <a class="tk-stat tk-stat-resolved<%= tab === 'resolved' ? ' is-active' : '' %>" href="<%= link({ status: 'resolved' }) %>">
+          <span class="tk-stat-top"><span class="tk-stat-label">Resolved</span><span class="tk-stat-ico"><%- sdIcon('check-circle', 18) %></span></span>
+          <strong><%= counts.resolved %></strong>
+        </a>
+      </section>
+
+      <section class="tk-grid">
+        <!-- Your Tickets -->
+        <aside class="tk-card tk-list-card" aria-label="Your tickets">
+          <div class="tk-list-head">
+            <h2>Your Tickets</h2>
+            <span class="tk-count"><%= list.length %> ticket<%= list.length === 1 ? '' : 's' %></span>
+          </div>
+          <div class="tk-tabs" role="tablist" aria-label="Filter tickets">
+            <a href="<%= link({ status: 'all' }) %>" role="tab" class="<%= tab === 'all' ? 'active' : '' %>" aria-selected="<%= tab === 'all' %>">All</a>
+            <a href="<%= link({ status: 'pending' }) %>" role="tab" class="<%= tab === 'pending' ? 'active' : '' %>" aria-selected="<%= tab === 'pending' %>">Pending</a>
+            <a href="<%= link({ status: 'investigating' }) %>" role="tab" class="<%= tab === 'investigating' ? 'active' : '' %>" aria-selected="<%= tab === 'investigating' %>">Under Review</a>
+            <a href="<%= link({ status: 'resolved' }) %>" role="tab" class="<%= tab === 'resolved' ? 'active' : '' %>" aria-selected="<%= tab === 'resolved' %>">Resolved</a>
+          </div>
+
+          <% if (list.length === 0) { %>
+            <p class="tk-list-empty">
+              <%= (q || tab !== 'all') ? 'No tickets match your search or filter.' : 'You have no tickets yet. Feedback you submit while logged in will be tracked here.' %>
+            </p>
+          <% } else { %>
+            <ul class="tk-items">
+              <% list.forEach(function (t) { %>
+                <li>
+                  <a href="<%= link({ ticket: t.id }) %>" class="tk-item<%= sel && sel.id === t.id ? ' is-active' : '' %>"<%- sel && sel.id === t.id ? ' aria-current="true"' : '' %>>
+                    <span class="tk-item-top">
+                      <b class="tk-mono"><%= t.ticket_no %></b>
+                      <span class="tk-badge tk-badge-<%= t.statusKey %>"><i></i><%= t.statusLabel %></span>
+                    </span>
+                    <span class="tk-item-subj"><%= t.subject %></span>
+                    <span class="tk-item-dept"><%= t.dept %></span>
+                    <span class="tk-bar tk-bar-<%= t.statusKey %>" role="img" aria-label="Progress <%= t.progress.percent %> percent"><i style="width:<%= t.progress.percent %>%"></i></span>
+                    <span class="tk-item-date"><%- sdIcon('clock', 12) %> <%= t.dateDot %></span>
+                  </a>
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+        </aside>
+
+        <!-- Selected ticket -->
+        <div class="tk-detail-col">
+          <% if (notFound) { %>
+            <div class="tk-notice" role="alert">We couldn't find ticket &ldquo;<%= want %>&rdquo; in your account.</div>
+          <% } %>
+
+          <% if (!sel) { %>
+            <section class="tk-card tk-empty">
+              <span class="tk-empty-ico"><%- sdIcon('inbox', 24) %></span>
+              <h3>Nothing to track yet</h3>
+              <p>Once you submit feedback while logged in, its status, progress and responses will show up here.</p>
+              <a href="/student/submit" class="tk-btn"><%- sdIcon('plus', 16) %> Submit Feedback</a>
+            </section>
+          <% } else { %>
+            <section class="tk-card tk-detail">
+              <div class="tk-detail-head">
+                <div class="tk-detail-title">
+                  <span class="tk-mono tk-detail-no"><%= sel.ticket_no %></span>
+                  <h2><%= sel.subject %></h2>
+                </div>
+                <span class="tk-badge tk-badge-lg tk-badge-<%= sel.statusKey %>"><i></i><%= sel.statusLabel %></span>
+              </div>
+
+              <h3 class="tk-label">Progress</h3>
+              <ol class="tk-stepper tk-stepper-<%= sel.statusKey %>">
+                <% sel.progress.steps.forEach(function (st, i) { %>
+                  <li class="is-<%= st.state %>">
+                    <span class="tk-dot"><% if (st.state === 'done') { %><%- sdIcon('check', 16) %><% } else { %><%= i + 1 %><% } %></span>
+                    <strong><%= st.label %></strong>
+                    <small class="<%= st.state === 'current' ? 'is-now' : '' %>"><%= st.when %></small>
+                    <em><%= st.desc %></em>
+                  </li>
+                <% }) %>
+              </ol>
+
+              <dl class="tk-info">
+                <div><dt>Department</dt><dd><%= sel.dept %></dd></div>
+                <div><dt>Category</dt><dd><%= sel.category %></dd></div>
+                <div><dt>Type</dt><dd><%= sel.feedback_type %></dd></div>
+                <div><dt>Submitted</dt><dd><%= sel.dateDot %></dd></div>
+                <div><dt>Last updated</dt><dd><%= sel.updatedDot %></dd></div>
+                <div><dt>Rating</dt><% if (sel.rating) { %><dd><%= sel.rating %> / 5</dd><% } else { %><dd class="is-muted">Not rated yet</dd><% } %></div>
+              </dl>
+
+              <div class="tk-message">
+                <h3><%- sdIcon('message', 16) %> Your message</h3>
+                <p><%= sel.message %></p>
+              </div>
+
+              <div class="tk-attach" id="tkAttach">
+                <div class="tk-attach-head">
+                  <h3><%- sdIcon('paperclip', 16) %> Submitted attachments</h3>
+                  <% if (attachments.length) { %><span class="tk-attach-count"><%= attachments.length %> file<%= attachments.length === 1 ? '' : 's' %></span><% } %>
+                </div>
+                <% if (!attachments.length) { %>
+                  <p class="tk-attach-empty">No attachments submitted</p>
+                <% } else { %>
+                  <ul class="tk-attach-grid">
+                    <% attachments.forEach(function (a) { %>
+                      <li>
+                        <a class="tk-file tk-file-<%= a.kind %>" href="<%= a.url %>" target="_blank" rel="noopener"
+                           data-kind="<%= a.kind %>" data-name="<%= a.name %>" data-src="<%= a.url %>" data-download="<%= a.url %>?download=1"
+                           title="<%= a.name %>">
+                          <span class="tk-file-thumb">
+                            <% if (a.kind === 'image') { %>
+                              <img src="<%= a.url %>" alt="<%= a.name %>" loading="lazy">
+                            <% } else if (a.kind === 'video') { %>
+                              <video src="<%= a.url %>#t=0.5" preload="metadata" muted playsinline tabindex="-1"></video>
+                              <span class="tk-play"><%- sdIcon('play', 14) %></span>
+                            <% } else { %>
+                              <span class="tk-doc-ico"><%- sdIcon('file-text', 24) %><b><%= a.ext %></b></span>
+                            <% } %>
+                          </span>
+                          <span class="tk-file-meta">
+                            <span class="tk-file-name"><%= a.name %></span>
+                            <span class="tk-file-sub"><%= a.sizeLabel %> &middot; <%= a.typeLabel %></span>
+                          </span>
+                        </a>
+                      </li>
+                    <% }) %>
+                  </ul>
+                <% } %>
+              </div>
+            </section>
+
+            <!-- Administrator Response -->
+            <section class="tk-card tk-resp">
+              <div class="tk-resp-head">
+                <span class="tk-resp-ico"><%- sdIcon('user-shield', 22) %></span>
+                <div>
+                  <div class="tk-resp-title">
+                    <h2>Administrator Response</h2>
+                    <% if (hasReply) { %>
+                      <span class="tk-pill tk-pill-ok">Responded</span>
+                    <% } else if (isDone) { %>
+                      <span class="tk-pill tk-pill-ok"><%= sel.statusLabel %></span>
+                    <% } else { %>
+                      <span class="tk-pill">Awaiting Reply</span>
+                    <% } %>
+                  </div>
+                  <p class="tk-resp-dept"><%= sel.dept %></p>
+                </div>
+              </div>
+
+              <% if (hasReply) { %>
+                <div class="tk-resp-box tk-resp-box-ok">
+                  <span class="tk-resp-box-ico"><%- sdIcon('check-circle', 18) %></span>
+                  <div>
+                    <strong>Reply from <%= sel.dept %></strong>
+                    <p class="tk-reply"><%= sel.admin_notes %></p>
+                    <p class="tk-posted">Posted <%= sel.updatedDot %></p>
+                  </div>
+                </div>
+              <% } else if (isDone) { %>
+                <div class="tk-resp-box tk-resp-box-ok">
+                  <span class="tk-resp-box-ico"><%- sdIcon('check-circle', 18) %></span>
+                  <div>
+                    <strong>This ticket has been marked as resolved.</strong>
+                    <p>The department did not post a written reply for this ticket.</p>
+                  </div>
+                </div>
+              <% } else { %>
+                <div class="tk-resp-box">
+                  <span class="tk-resp-box-ico"><%- sdIcon('hourglass', 18) %></span>
+                  <div>
+                    <strong>Hang tight, we're on it!</strong>
+                    <p>Thank you for your patience. The department hasn't posted a reply yet. We'll show their update here as soon as they respond.</p>
+                  </div>
+                </div>
+              <% } %>
+            </section>
+          <% } %>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <%- include('_ss-footer') %>
+  <script src="/js/track-attachments.js"></script>
+</body>
+</html>

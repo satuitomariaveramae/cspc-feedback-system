@@ -1,30 +1,78 @@
+<%
+  const _first = String((student && student.full_name) || '').trim().split(/\s+/)[0] || '';
+  const _anon = Boolean(fb.is_anonymous);
+  const _idx = ({ 'Pending': 1, 'In Review': 2, 'Resolved': 3, 'Closed': 3 })[fb.status];
+  const _at = (_idx === undefined) ? 1 : _idx;
+  const _ico = {
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>'
+  };
+  const _svg = function (n, s) { return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + _ico[n] + '</svg>'; };
+  const _steps = [
+    { label: 'Submitted', icon: 'check' },
+    { label: 'Pending', icon: 'clock' },
+    { label: 'Under Review', icon: 'search' },
+    { label: 'Resolved', icon: 'flag' }
+  ];
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <%- include('partials/pub-head') %>
+  <%- include('student/_sd-head') %>
+  <link rel="stylesheet" href="/css/success.css">
 </head>
-<body class="pub-page sx-page">
-  <%- include('partials/pub-header', { active: 'submit' }) %>
+<body class="sd-body sx2-page">
+  <%- include('student/_sd-header', { sdActive: 'submit' }) %>
 
-  <main class="sx-main">
-    <section class="sx-card" role="status" aria-live="polite">
-      <div class="sx-icon"><%- icon('check', 24) %></div>
-      <h1>Thank You!</h1>
-      <p class="sx-lead">Your <%= (fb.feedback_type || 'suggestion').toLowerCase() %> has been received by the <strong>CSPC Feedback &amp; Suggestion System</strong>.</p>
+  <main class="sx2-main">
+    <section class="sx2-wrap" role="status" aria-live="polite">
+      <span class="sx2-badge"><%- _svg('check', 26) %></span>
+      <h1 class="sx2-title">Feedback Successfully Submitted!</h1>
+      <p class="sx2-lead">
+        <% if (_anon) { %>Thank you. Your anonymous feedback was received and will be reviewed within 48 hours.
+        <% } else { %>Thank you<%= _first ? ', ' + _first : '' %>. Your feedback was received and will be reviewed within 48 hours.<% } %>
+      </p>
 
-      <div class="sx-ticket">
-        <span class="sx-ticket-label">Your Tracking Ticket Number</span>
-        <span class="sx-ticket-no"><%= fb.ticket_no %></span>
-        <span class="sx-ticket-hint">Please save this ticket number to track your submission</span>
+      <div class="sx2-card sx2-ticket">
+        <div class="sx2-ticket-info">
+          <span class="sx2-ticket-label">Tracking Ticket</span>
+          <span class="sx2-ticket-no" id="ticketNo"><%= fb.ticket_no %></span>
+          <span class="sx2-ticket-date">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <%= submittedAt %>
+          </span>
+        </div>
+        <button type="button" class="sx2-copy" id="copyTicket" data-ticket="<%= fb.ticket_no %>">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy</span>
+        </button>
       </div>
 
-      <div class="sx-actions">
-        <a href="/track?ticket=<%= encodeURIComponent(fb.ticket_no) %>" class="sx-btn sx-btn-outline"><%- icon('search', 14) %> Track This Ticket</a>
-        <a href="/" class="sx-btn sx-btn-primary">Submit Another <%- icon('arrow-right', 14) %></a>
+      <div class="sx2-card sx2-next">
+        <h2>What Happens Next</h2>
+        <ol class="sx2-steps">
+          <% _steps.forEach(function (st, i) { %>
+            <li class="<%= i < _at ? 'is-done' : (i === _at ? 'is-current' : '') %>"<%- i === _at ? ' aria-current="step"' : '' %>>
+              <span class="sx2-dot"><%- _svg(i < _at ? 'check' : st.icon, 13) %></span>
+              <span class="sx2-step-label"><%= st.label %></span>
+            </li>
+          <% }) %>
+        </ol>
+      </div>
+
+      <div class="sx2-actions">
+        <a href="/student/dashboard" class="sx2-btn sx2-btn-primary">Go to Dashboard
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+        </a>
+        <a href="/student/submit" class="sx2-btn sx2-btn-outline">Submit Another Feedback</a>
+        <a href="/student/track?ticket=<%= encodeURIComponent(fb.ticket_no) %>" class="sx2-btn sx2-btn-outline">Track My Feedback</a>
       </div>
     </section>
   </main>
 
-  <%- include('partials/pub-footer') %>
+  <script src="/js/student-dash.js"></script>
+  <script src="/js/success.js"></script>
 </body>
 </html>

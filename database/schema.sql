@@ -41,3 +41,62 @@ CREATE TABLE IF NOT EXISTS feedbacks (
   KEY idx_feedbacks_category (category),
   KEY idx_feedbacks_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------------
+-- Student Records: the OFFICIAL list maintained by the administrator.
+-- A student can only register if their Full Name, Student ID and CSPC
+-- Email exactly match one of these records.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS student_records (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  full_name VARCHAR(150) NOT NULL,
+  student_id VARCHAR(20) NOT NULL,
+  cspc_email VARCHAR(255) NOT NULL,
+  status VARCHAR(10) NOT NULL DEFAULT 'Active',
+  course VARCHAR(150) NULL,
+  year_level VARCHAR(30) NULL,
+  section VARCHAR(30) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_student_records_sid (student_id),
+  UNIQUE KEY uq_student_records_email (cspc_email),
+  KEY idx_student_records_name (full_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Registered student accounts. One account per official record; the UNIQUE
+-- keys below are the database-level guard against duplicate registrations.
+CREATE TABLE IF NOT EXISTS students (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  record_id INT UNSIGNED NOT NULL,
+  full_name VARCHAR(150) NOT NULL,
+  student_id VARCHAR(20) NOT NULL,
+  cspc_email VARCHAR(255) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_login_at DATETIME NULL,
+  reset_token_hash VARCHAR(255) NULL,
+  reset_token_expires DATETIME NULL,
+  reset_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  contact_number VARCHAR(20) NULL,
+  profile_updated_at DATETIME NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_students_record (record_id),
+  UNIQUE KEY uq_students_sid (student_id),
+  UNIQUE KEY uq_students_email (cspc_email),
+  CONSTRAINT fk_students_record FOREIGN KEY (record_id) REFERENCES student_records (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Files sent with a feedback entry (stored on disk under /uploads, never in /public).
+CREATE TABLE IF NOT EXISTS feedback_attachments (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  feedback_id INT UNSIGNED NOT NULL,
+  original_name VARCHAR(255) NOT NULL,
+  stored_name VARCHAR(100) NOT NULL,
+  mime_type VARCHAR(120) NULL,
+  size_bytes INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_attach_stored (stored_name),
+  KEY idx_attach_feedback (feedback_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

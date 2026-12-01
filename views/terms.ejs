@@ -1,65 +1,150 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <%- include('partials/pub-head') %>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | CSPC Feedback &amp; Suggestion System</title>
+  <meta name="description" content="The terms of use of the CSPC Feedback and Suggestion System.">
+  <link rel="icon" href="/images/cspc-logo.png">
+  <link rel="stylesheet" href="/vendor/fonts/jakarta/index.css">
+  <link rel="stylesheet" href="/vendor/fonts/instrument-serif/latin-400-italic.css">
+  <link rel="stylesheet" href="/css/landing.css">
+  <link rel="stylesheet" href="/css/login.css">
 </head>
-<body class="pub-page">
-<%- include('partials/pub-header', { active: 'terms' }) %>
+<body class="lp lg lg-doc" data-auth-view="terms">
 
-  <section class="hero hero-compact">
-    <div class="wrap hero-inner">
-      <span class="hero-chip"><%- icon('info', 12) %> Please read</span>
-      <h1>Terms of Use</h1>
-      <p>The rules for using the CSPC Feedback &amp; Suggestion System.</p>
-    </div>
-  </section>
+  <%
+  var fromRegister = (typeof from !== 'undefined' && from === 'register');
+  var backHref = fromRegister ? '/student/register' : '/';
+  var backText = fromRegister ? 'Back to Registration' : 'Back to Home';
+  var sections = [
+    ['intro', 'Introduction'],
+    ['eligibility', 'User Eligibility and Account Registration'],
+    ['use', 'Acceptable Use'],
+    ['guidelines', 'Feedback and Submission Guidelines'],
+    ['privacy', 'Privacy and Personal Information'],
+    ['files', 'Attachments and Uploaded Files'],
+    ['review', 'Feedback Review and Response'],
+    ['restriction', 'Account Suspension or Restriction'],
+    ['changes', 'Changes to the Terms and Conditions'],
+    ['contact', 'Contact and Support']
+  ];
+%>
+<%- include('student/_lg-header', { backHref: backHref, backText: backText, backNav: fromRegister }) %>
 
-  <main class="wrap hp-wrap">
-    <div class="hp-col">
+  <main id="main" class="lt-main">
+    <div class="lt-wrap">
 
-      <section class="hp-card">
-        <h2>Terms at a glance</h2>
-        <p class="hp-sub">Select a topic to read more.</p>
-        <div class="faq">
-          <details class="faq-item">
-            <summary>What is this system for? <%- icon('chevron-down', 18) %></summary>
-            <div class="faq-body"><p>This system is for sending genuine feedback, suggestions, complaints, and concerns about Camarines Sur Polytechnic Colleges (CSPC), its services, and its facilities. By submitting, you agree to these terms.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>What do I agree to when I submit? <%- icon('chevron-down', 18) %></summary>
-            <div class="faq-body"><ul class="faq-list"><li>Provide honest and accurate information.</li><li>Keep your message respectful. Abusive, threatening, discriminatory, or obscene content is not allowed.</li><li>Do not submit spam, false reports, or messages meant to harass or defame others.</li><li>Do not pretend to be another person or submit on someone else&rsquo;s behalf without their consent.</li><li>Do not include sensitive personal information (such as passwords or ID numbers) in your message.</li></ul></div>
-          </details>
-          <details class="faq-item">
-            <summary>How are submissions handled? <%- icon('chevron-down', 18) %></summary>
-            <div class="faq-body"><ul class="faq-list"><li>Submissions are reviewed by authorized staff of the Office of Student Affairs and Services.</li><li>Staff may categorize, forward to the proper office, or close a submission, and may reject one that breaks these terms.</li><li>We aim to review submissions within <%= SUPPORT.response %>, but we cannot guarantee a specific outcome or that a suggestion will be adopted.</li><li>Anonymous submissions can be followed up only through their ticket number.</li></ul></div>
-          </details>
-          <details class="faq-item">
-            <summary>How is my information used? <%- icon('chevron-down', 18) %></summary>
-            <div class="faq-body"><p>How your information is collected and used is explained in the <a href="/privacy">Privacy Policy</a>.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>Can these terms change? <%- icon('chevron-down', 18) %></summary>
-            <div class="faq-body"><p>These terms may be updated from time to time. Continued use of the system means you accept the latest version.</p></div>
-          </details>
-        </div>
-      </section>
 
-      <aside class="hp-notice" role="note">
-        <span class="hp-notice-icon"><%- icon('alert-triangle', 18) %></span>
-        <div>
-          <strong>This system is not for emergencies.</strong>
-          <p>It is not monitored in real time. For urgent or safety concerns, go directly to the Office of Student Affairs and Services or contact your local emergency services.</p>
-        </div>
+      <header class="lt-hero">
+        <p class="lt-eyebrow">Terms of use &middot; CSPC Feedback &amp; Suggestion System</p>
+        <h1>Terms and <em>Conditions</em></h1>
+        <p class="lt-lead">Please read these terms before creating an account. They explain how the system may be used, what we ask of you, and what you can expect in return.</p>
+      </header>
+
+      <div class="lt-grid">
+        <nav class="lt-toc" aria-label="Sections">
+          <h2>On this page</h2>
+          <ol>
+            <% sections.forEach(function (s, i) { %>
+            <li><a href="#<%= s[0] %>"><span><%= i + 1 %></span><%= s[1] %></a></li>
+            <% }) %>
+          </ol>
+        </nav>
+
+        <article class="lt-doc">
+
+          <section class="lt-sec" id="intro">
+            <h2><span class="lt-num">1</span>Introduction</h2>
+            <p>The CSPC Feedback and Suggestion System is an online platform that lets students of Camarines Sur Polytechnic Colleges (CSPC) share feedback, suggestions, and concerns about campus services, facilities, and the school experience.</p>
+            <p>These Terms and Conditions are the system&rsquo;s terms of use. By creating an account or using the platform, you confirm that you have read and agree to them.</p>
+          </section>
+
+          <section class="lt-sec" id="eligibility">
+            <h2><span class="lt-num">2</span>User Eligibility and Account Registration</h2>
+            <p>The platform is for CSPC students. To create an account you need to:</p>
+            <ul>
+              <li>Use your CSPC email address (ending in <strong>@my.cspc.edu.ph</strong>).</li>
+              <li>Provide your full name, student ID, and email address exactly as they appear in the official CSPC student record. Registration is checked against that record, and an inactive record cannot be used to register.</li>
+              <li>Create a password with at least 8 characters, both lowercase and uppercase letters, at least 1 number, and at least 1 symbol.</li>
+            </ul>
+            <p>You must give accurate and truthful information. You are responsible for keeping your password confidential and for activity that happens under your account. Please do not share your login details, and log out on shared devices.</p>
+          </section>
+
+          <section class="lt-sec" id="use">
+            <h2><span class="lt-num">3</span>Acceptable Use</h2>
+            <p>Please use the platform respectfully and responsibly. You agree not to submit or upload anything that is:</p>
+            <ul>
+              <li>Abusive, threatening, harassing, discriminatory, or defamatory toward any person or group.</li>
+              <li>Fraudulent, false, or deliberately misleading, including reports made up to cause trouble for someone else.</li>
+              <li>Malicious, such as spam, repeated or flooding submissions, or attempts to disrupt, probe, or gain unauthorized access to the system.</li>
+              <li>Harmful or inappropriate, including obscene, violent, or unlawful content.</li>
+            </ul>
+            <p>Do not pretend to be another person or submit on someone else&rsquo;s behalf without their consent.</p>
+          </section>
+
+          <section class="lt-sec" id="guidelines">
+            <h2><span class="lt-num">4</span>Feedback and Submission Guidelines</h2>
+            <p>Good feedback helps the school act on it. We encourage you to keep your submissions:</p>
+            <ul>
+              <li><strong>Accurate</strong> &ndash; describe what happened, or what you noticed, as clearly and honestly as you can.</li>
+              <li><strong>Relevant</strong> &ndash; related to your campus or institutional experience, such as services, facilities, offices, or school life.</li>
+              <li><strong>Constructive</strong> &ndash; explain the concern and, where possible, suggest how it could be improved.</li>
+            </ul>
+            <p>Please avoid including sensitive personal details, such as passwords, in your message.</p>
+          </section>
+
+          <section class="lt-sec" id="privacy">
+            <h2><span class="lt-num">5</span>Privacy and Personal Information</h2>
+            <p>To run your account we keep the details you register with: your name, student ID, and CSPC email address. Your password is stored in a protected (hashed) form rather than as readable text. When you submit feedback, we handle the content of your submission together with a ticket number, its status, and any notes added by staff. If you choose &ldquo;Submit Anonymously,&rdquo; your name, email, and student ID are not saved with that submission.</p>
+            <p>Personal information is handled in line with the Data Privacy Act of 2012 (Republic Act No. 10173) and other applicable data privacy requirements. How information is collected, used, and who can see it is explained in the <a href="/privacy">Privacy Policy</a>, which forms part of how the system operates. Please read it together with these terms.</p>
+          </section>
+
+          <section class="lt-sec" id="files">
+            <h2><span class="lt-num">6</span>Attachments and Uploaded Files</h2>
+            <p>You may attach supporting files to a submission when they help explain your concern. The system accepts <strong>images</strong> (such as PNG, JPG, GIF, WEBP), <strong>videos</strong> (such as MP4, MOV, AVI, WEBM) and <strong>documents</strong> (PDF, DOC, DOCX), up to <%= upload.maxFiles %> files per submission and <%= upload.maxMb %> MB per file. Other file types are not accepted.</p>
+            <p>Only upload files that you have the right to share and that relate to your feedback. Do not upload malicious or harmful files (for example, files containing viruses or code meant to damage or access a system), files containing inappropriate content, or files unrelated to your submission.</p>
+          </section>
+
+          <section class="lt-sec" id="review">
+            <h2><span class="lt-num">7</span>Feedback Review and Response</h2>
+            <p>Submissions are reviewed by authorized staff of the Office of Student Affairs and Services. Staff may categorize a submission, forward it to the proper office, update its status, or close it, and may decline a submission that does not follow these terms.</p>
+            <p>You can follow the progress of your submissions through the system using your account or your ticket number. We aim to review submissions within <%= SUPPORT.response %>, but we cannot guarantee a particular outcome or that a suggestion will be adopted.</p>
+          </section>
+
+          <section class="lt-sec" id="restriction">
+            <h2><span class="lt-num">8</span>Account Suspension or Restriction</h2>
+            <p>An account may be restricted or suspended if these terms are violated, for example through abusive, fraudulent, or malicious use. Any such action is subject to the applicable institutional procedures of CSPC.</p>
+          </section>
+
+          <section class="lt-sec" id="changes">
+            <h2><span class="lt-num">9</span>Changes to the Terms and Conditions</h2>
+            <p>These terms may be updated when necessary, for example when the system changes. The latest version is always available on this page, and we encourage you to review it from time to time. Continuing to use the system after an update means you accept the updated terms.</p>
+          </section>
+
+          <section class="lt-sec" id="contact">
+            <h2><span class="lt-num">10</span>Contact and Support</h2>
+            <p>If you have a question about these terms or need help with the system, you can reach us here:</p>
+            <ul class="lt-contact">
+              <li><strong>Office:</strong> <%= SUPPORT.location %></li>
+              <% if (SUPPORT.email) { %><li><strong>Email:</strong> <a href="mailto:<%= SUPPORT.email %>"><%= SUPPORT.email %></a></li><% } %>
+              <li><strong>Phone:</strong> <%= SUPPORT.phone %></li>
+              <li><strong>Hours:</strong> <%= SUPPORT.hours %></li>
+            </ul>
+          </section>
+
+        </article>
+      </div>
+
+      <aside class="lt-note" role="note">
+        <p><strong>About these terms.</strong> These are the terms of use of the CSPC Feedback and Suggestion System. They are not presented as an officially approved CSPC institutional policy.</p>
+        <p><strong>Not for emergencies.</strong> This system is not monitored in real time. For urgent or safety concerns, go directly to the Office of Student Affairs and Services or contact local emergency services.</p>
       </aside>
 
-      <div class="hp-links">
-        <a href="/" class="btn btn-primary">Submit Feedback <%- icon('arrow-right', 16) %></a>
-        <a href="/privacy" class="btn btn-ghost">Privacy Policy</a>
-      </div>
 
     </div>
   </main>
 
-  <%- include('partials/pub-footer') %>
+  <script src="/js/auth-shell.js"></script>
 </body>
 </html>

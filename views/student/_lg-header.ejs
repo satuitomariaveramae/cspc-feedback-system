@@ -1,0 +1,15 @@
+  <header class="lp-nav-wrap">
+    <div class="lp-nav">
+      <a href="/" class="lp-brand" aria-label="CSPC Feedback &amp; Suggestion System, home">
+        <img src="/images/cspc-logo-sm.png" alt="" width="36" height="36">
+        <span><strong>CSPC</strong><small>Feedback &amp; Suggestion System</small></span>
+      </a>
+
+      <nav class="lp-links" aria-label="Main">
+        <div class="lp-links-cta">
+          <% var _bh = (typeof backHref !== 'undefined') ? backHref : '/', _bt = (typeof backText !== 'undefined') ? backText : 'Back to Home', _bn = (typeof backNav !== 'undefined' && backNav); %>
+          <a href="<%= _bh %>" class="lp-btn lp-btn-ghost lg-back"<%- _bn ? ' data-auth-nav' : '' %>>&larr; <%= _bt %></a>
+        </div>
+      </nav>
+    </div>
+  </header>

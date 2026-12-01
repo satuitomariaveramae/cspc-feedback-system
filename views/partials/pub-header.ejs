@@ -9,7 +9,7 @@
     </a>
     <nav class="pub-nav" aria-label="Main">
       <% const cur = typeof active !== 'undefined' ? active : 'submit'; %>
-      <a href="/" class="<%= cur === 'submit' ? 'active' : '' %>"<%- cur === 'submit' ? ' aria-current="page"' : '' %>>Submit</a>
+      <a href="/student/submit" class="<%= cur === 'submit' ? 'active' : '' %>"<%- cur === 'submit' ? ' aria-current="page"' : '' %>>Submit</a>
       <a href="/track" class="<%= cur === 'track' ? 'active' : '' %>"<%- cur === 'track' ? ' aria-current="page"' : '' %>>Track Status</a>
     </nav>
     <a href="/help" class="pub-help<%= cur === 'help' ? ' active' : '' %>"<%- cur === 'help' ? ' aria-current="page"' : '' %>><%- icon('circle-help', 14) %><span>HELP CENTER</span></a>

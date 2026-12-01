@@ -1,0 +1,19 @@
+<%
+  const _flash = (typeof flash !== 'undefined' && flash) ? flash : null;
+  const _n = (typeof sdNotif !== 'undefined' && sdNotif) ? sdNotif.length : 0;
+  const _page = (typeof sdPage !== 'undefined' && sdPage) ? sdPage : title;
+%>
+<footer class="sd-status">
+  <div class="sd-container sd-status-inner">
+    <div class="sd-status-left">
+      <span class="sd-dot" aria-hidden="true"></span>
+      <strong class="sd-welcome">Welcome back.</strong>
+      <span class="sd-status-note">Errors / Notifications:
+        <% if (_flash) { %><b class="<%= _flash.type === 'error' ? 'is-error' : 'is-ok' %>" role="status"><%= _flash.text %></b>
+        <% } else { %><b><%= _n ? _n + ' recent update' + (_n === 1 ? '' : 's') : 'None' %></b><% } %>
+      </span>
+    </div>
+    <span class="sd-page-pill">Page: <b><%= _page %></b></span>
+  </div>
+</footer>
+<script src="/js/student-dash.js"></script>

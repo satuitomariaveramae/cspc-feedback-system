@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | CSPC Feedback &amp; Suggestion System</title>
+  <link rel="icon" href="/images/cspc-logo.png">
+  <link rel="stylesheet" href="/vendor/fonts/jakarta/index.css">
+  <link rel="stylesheet" href="/vendor/fonts/instrument-serif/latin-400-italic.css">
+  <link rel="stylesheet" href="/css/landing.css">
+  <link rel="stylesheet" href="/css/login.css">
+</head>
+<body class="lp lg" data-auth-view="login">
+
+  <!-- ============ HEADER (same as the Landing Page; only the nav items change) ============ -->
+  <header class="lp-nav-wrap">
+    <div class="lp-nav">
+      <a href="/" class="lp-brand" aria-label="CSPC Feedback &amp; Suggestion System, home">
+        <img src="/images/cspc-logo-sm.png" alt="" width="36" height="36">
+        <span><strong>CSPC</strong><small>Feedback &amp; Suggestion System</small></span>
+      </a>
+
+      <nav class="lp-links" aria-label="Main">
+        <div class="lp-links-cta">
+          <a href="/" class="lp-btn lp-btn-ghost lg-back">&larr; Back to Home</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="lg-main">
+    <!-- ============ HERO (left) ============ -->
+    <section class="lg-hero">
+      <p class="lg-eyebrow">Student Voice Platform &middot; CSPC</p>
+      <h1>Your Voice <em>Matters</em> Here<span class="lg-stop">.</span></h1>
+      <p class="lg-lead">Share your feedback, suggestions, and concerns. Let&rsquo;s build a better campus together!</p>
+
+      <div class="lg-art" aria-hidden="true">
+        <span class="lg-ring"></span>
+
+        <span class="lg-bulb">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>
+        </span>
+
+        <span class="lg-tile lg-tile-main">
+          <i class="lg-dots"><b></b><b></b><b></b></i>
+          <i class="lg-tail"></i>
+        </span>
+
+        <span class="lg-tile lg-tile-chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.6"/></svg>
+        </span>
+
+        <span class="lg-tile lg-tile-mega">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+        </span>
+
+        <span class="lg-tile lg-tile-heart">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></svg>
+        </span>
+
+        <span class="lg-tile lg-tile-plane">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 21.7a.5.5 0 0 0 .9-.1L22 2.6a.5.5 0 0 0-.6-.6L2.4 8.6a.5.5 0 0 0-.1.9l6.4 2.6a2 2 0 0 1 1.2 1.2z"/><path d="M22 2 11 13"/></svg>
+        </span>
+
+        <span class="lg-tile lg-tile-mail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        </span>
+
+        <span class="lg-checklist">
+          <span class="lg-checklist-head">
+            <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></i>
+            <strong>Feedback checklist</strong>
+          </span>
+          <span class="lg-check is-done"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i>Share your idea</span>
+          <span class="lg-check is-done"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i>Get a ticket</span>
+          <span class="lg-check"><i></i>See it resolved</span>
+        </span>
+      </div>
+    </section>
+
+    <!-- ============ LOGIN PANEL (right) ============ -->
+    <section class="lg-side">
+      <div class="lg-card">
+        <img src="/images/cspc-logo-sm.png" alt="CSPC logo" class="lg-logo" width="56" height="56">
+        <h2 class="lg-title">Welcome!</h2>
+        <p class="lg-sub">Log in to your account to continue.</p>
+
+        <%- include('../partials/flash') %>
+
+        <form action="/student/login" method="POST" class="login-fx-form lg-form" id="studentLoginForm" novalidate>
+          <div class="lg-field">
+            <label for="cspc_email">Email Address</label>
+            <div class="lg-input">
+              <span class="lg-input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+              <input type="email" id="cspc_email" name="cspc_email" value="<%= (old && old.cspc_email) || '' %>" placeholder="Enter your email" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="255" <%= (old && old.cspc_email) ? '' : 'autofocus' %>>
+            </div>
+            <%- include('../partials/field-error', { field: 'cspc_email' }) %>
+          </div>
+
+          <div class="lg-field">
+            <label for="password">Password</label>
+            <div class="lg-input">
+              <span class="lg-input-icon"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="10" x="4" y="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none"/></svg></span>
+              <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" maxlength="72" <%= (old && old.cspc_email) ? 'autofocus' : '' %>>
+              <button type="button" class="fx-eye-toggle lg-eye" data-toggle="password" aria-label="Show password" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-eye-off"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>
+              </button>
+            </div>
+            <%- include('../partials/field-error', { field: 'password' }) %>
+          </div>
+
+          <a href="/student/forgot-password" class="lg-forgot">Forgot Password?</a>
+
+          <button type="submit" class="lg-btn">
+            Log In
+          </button>
+        </form>
+
+        <p class="lg-register">Don&rsquo;t have an account? <a href="/student/register" data-auth-nav>Register here</a></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/student.js"></script>
+  <script src="/js/student-recovery.js"></script>
+  <script src="/js/auth-shell.js"></script>
+</body>
+</html>

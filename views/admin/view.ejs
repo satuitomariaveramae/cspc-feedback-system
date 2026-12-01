@@ -11,7 +11,7 @@
         <section class="dash-card dash-detail">
           <div class="dash-detail-top">
             <h2 class="dash-ticket"><%= fb.ticket_no %></h2>
-            <span class="dash-badge <%= statusClass(fb.status) %>"><span class="b-dot"></span><%= fb.status %></span>
+            <span class="dash-badge <%= statusClass(fb.status) %>"><span class="b-dot"></span><%= fb.status === 'In Review' ? 'In Progress' : fb.status %></span>
           </div>
 
           <h1 class="dash-detail-subject"><%= fb.subject %></h1>
@@ -26,6 +26,42 @@
           </div>
 
           <div class="dash-message"><%= fb.message %></div>
+
+          <div class="adm-attach" id="admAttach">
+            <div class="adm-attach-head">
+              <h3>Attachments <span class="adm-count"><%= attachments.length %></span></h3>
+              <% if (attachments.length) { const ni = attachments.filter(a => a.kind === 'image').length, nv = attachments.filter(a => a.kind === 'video').length, nd = attachments.length - ni - nv; %>
+                <span class="adm-attach-sum"><%= [ni ? ni + ' image' + (ni === 1 ? '' : 's') : '', nv ? nv + ' video' + (nv === 1 ? '' : 's') : '', nd ? nd + ' document' + (nd === 1 ? '' : 's') : ''].filter(Boolean).join(', ') || attachments.length + ' files' %></span>
+              <% } %>
+            </div>
+            <% if (!attachments.length) { %>
+              <p class="adm-attach-empty">No files were attached to this feedback.</p>
+            <% } else { %>
+              <ul class="adm-grid">
+                <% attachments.forEach(a => { %>
+                  <li class="adm-file adm-file-<%= a.kind %>">
+                    <a class="adm-thumb" href="<%= a.url %>" target="_blank" rel="noopener"
+                       data-kind="<%= a.kind %>" data-name="<%= a.name %>" data-src="<%= a.url %>" data-download="<%= a.url %>?download=1" title="Open <%= a.name %>">
+                      <span class="adm-tag"><%= a.kind === 'image' ? 'IMAGE' : a.kind === 'pdf' ? 'PDF' : a.kind === 'video' ? 'VIDEO' : a.ext %></span>
+                      <% if (a.kind === 'image') { %>
+                        <img src="<%= a.url %>" alt="<%= a.name %>" loading="lazy">
+                      <% } else if (a.kind === 'video') { %>
+                        <video src="<%= a.url %>#t=0.5" preload="metadata" muted playsinline tabindex="-1" style="width:100%;height:100%;object-fit:cover"></video>
+                      <% } else { %>
+                        <span class="adm-doc"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><b><%= a.ext %></b></span>
+                      <% } %>
+                    </a>
+                    <div class="adm-meta">
+                      <div class="adm-meta-text"><span class="adm-name" title="<%= a.name %>"><%= a.name %></span><span class="adm-sub"><%= a.ext %> &middot; <%= a.sizeLabel %></span></div>
+                      <a class="adm-dl" href="<%= a.url %>?download=1" aria-label="Download <%= a.name %>" title="Download">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>
+                      </a>
+                    </div>
+                  </li>
+                <% }) %>
+              </ul>
+            <% } %>
+          </div>
 
           <div class="dash-submitter">
             <h3>Submitted By</h3>
@@ -53,14 +89,14 @@
               <div class="select">
                 <select id="status" name="status">
                   <% STATUSES.forEach(s => { %>
-                    <option value="<%= s %>" <%= fb.status === s ? 'selected' : '' %>><%= s %></option>
+                    <option value="<%= s %>" <%= fb.status === s ? 'selected' : '' %>><%= s === 'In Review' ? 'In Progress' : s %></option>
                   <% }) %>
                 </select>
               </div>
             </div>
             <div class="dash-field">
               <label for="admin_notes">Response / Internal Notes</label>
-              <textarea id="admin_notes" name="admin_notes" rows="6" placeholder="This note is visible to the submitter when they track their ticket."><%= fb.admin_notes || '' %></textarea>
+              <textarea id="admin_notes" name="admin_notes" rows="4" placeholder="This note is visible to the submitter when they track their ticket."><%= fb.admin_notes || '' %></textarea>
             </div>
             <button type="submit" class="dash-btn-blue dash-btn-block">Save Changes</button>
           </form>
@@ -68,4 +104,5 @@
       </div>
 
       <script src="/js/select.js"></script>
+      <script src="/js/admin-attachments.js"></script>
 <%- include('../partials/dash-close') %>

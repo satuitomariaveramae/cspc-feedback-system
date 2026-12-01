@@ -1,0 +1,172 @@
+<%- include('../partials/dash-open', { active: 'students' }) %>
+
+      <div class="dash-head">
+        <div>
+          <h1>Student Records</h1>
+          <p>The official list used to verify students when they register.</p>
+        </div>
+        <div class="dash-actions">
+          <button type="button" class="dash-btn-blue dash-btn-add" id="addStudentBtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add Student
+          </button>
+        </div>
+      </div>
+
+      <div class="stu-stats">
+        <div class="dash-card stu-stat"><span>Total records</span><strong><%= stats.total %></strong></div>
+        <div class="dash-card stu-stat"><span>Active</span><strong><%= stats.active %></strong></div>
+        <div class="dash-card stu-stat"><span>Registered accounts</span><strong><%= stats.registered %></strong></div>
+      </div>
+
+      <section class="dash-card dash-filter-card">
+        <form action="/admin/students" method="GET" class="dash-filter-form stu-filter-form">
+          <div class="dash-field dash-field-search">
+            <label for="q">Search</label>
+            <input type="text" id="q" name="q" value="<%= filters.q %>" placeholder="Name, Student ID, or CSPC email...">
+          </div>
+          <div class="dash-field">
+            <label for="status">Record status</label>
+            <div class="select">
+              <select id="status" name="status">
+                <option value="">All</option>
+                <option value="Active" <%= filters.status === 'Active' ? 'selected' : '' %>>Active</option>
+                <option value="Inactive" <%= filters.status === 'Inactive' ? 'selected' : '' %>>Inactive</option>
+              </select>
+            </div>
+          </div>
+          <div class="dash-field">
+            <label for="reg">Registration</label>
+            <div class="select">
+              <select id="reg" name="reg">
+                <option value="">All</option>
+                <option value="yes" <%= filters.reg === 'yes' ? 'selected' : '' %>>Registered</option>
+                <option value="no" <%= filters.reg === 'no' ? 'selected' : '' %>>Not registered</option>
+              </select>
+            </div>
+          </div>
+          <div class="dash-filter-actions">
+            <button type="submit" class="dash-btn-blue">Filter</button>
+            <a href="/admin/students" class="dash-btn-ghost">Reset</a>
+          </div>
+        </form>
+      </section>
+
+      <section class="dash-card dash-table-card">
+        <div class="dash-table-wrap">
+          <table class="dash-table stu-table">
+            <thead>
+              <tr>
+                <th>Full Name</th>
+                <th>Student ID</th>
+                <th>Program</th>
+                <th>CSPC Email</th>
+                <th>Record</th>
+                <th>Account</th>
+                <th class="right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% records.forEach(r => { %>
+                <tr>
+                  <td class="subject stu-name"><%= r.full_name %></td>
+                  <td class="nowrap ticket"><%= r.student_id %></td>
+                  <td class="stu-prog">
+                    <% const _ys = [r.year_level, r.section ? 'Section ' + r.section : ''].filter(Boolean).join(' \u00b7 '); %>
+                    <% if (r.course || _ys) { %>
+                      <span class="stu-prog-main"><%= r.course || '\u2014' %></span>
+                      <% if (_ys) { %><span class="stu-prog-sub"><%= _ys %></span><% } %>
+                    <% } else { %><span class="stu-prog-sub">&mdash;</span><% } %>
+                  </td>
+                  <td class="stu-email"><%= r.cspc_email %></td>
+                  <td class="nowrap">
+                    <span class="dash-badge <%= r.status === 'Active' ? 'st-resolved' : 'st-closed' %>"><span class="b-dot"></span><%= r.status %></span>
+                  </td>
+                  <td class="nowrap">
+                    <% if (r.account_id) { %>
+                      <span class="dash-badge st-in-review" title="Registered <%= fmtDate(r.registered_at) %>"><span class="b-dot"></span>Registered</span>
+                    <% } else { %>
+                      <span class="dash-badge st-pending"><span class="b-dot"></span>Not yet</span>
+                    <% } %>
+                  </td>
+                  <td class="right nowrap">
+                    <div class="stu-actions">
+                      <button type="button" class="dash-btn-view stu-edit"
+                        data-id="<%= r.id %>"
+                        data-name="<%= r.full_name %>"
+                        data-sid="<%= r.student_id %>"
+                        data-email="<%= r.cspc_email %>"
+                        data-course="<%= r.course || '' %>"
+                        data-year="<%= r.year_level || '' %>"
+                        data-section="<%= r.section || '' %>"
+                        data-registered="<%= r.account_id ? '1' : '' %>">Edit</button>
+                      <form action="/admin/students/<%= r.id %>/status" method="POST" class="stu-inline">
+                        <button type="submit" class="dash-btn-view"><%= r.status === 'Active' ? 'Deactivate' : 'Activate' %></button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+              <% if (records.length === 0) { %>
+                <tr><td colspan="7" class="dash-empty">
+                  <%= (filters.q || filters.status || filters.reg) ? 'No student records match your filters.' : 'No student records yet. Click "Add Student" to create the first one.' %>
+                </td></tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+        <% if (pages > 1) {
+             const qs = (p) => '/admin/students?' + new URLSearchParams(Object.assign({}, filters.q ? { q: filters.q } : {}, filters.status ? { status: filters.status } : {}, filters.reg ? { reg: filters.reg } : {}, { page: p })).toString();
+        %>
+          <div class="stu-pager">
+            <span>Showing <%= (page - 1) * pageSize + 1 %>&ndash;<%= Math.min(page * pageSize, total) %> of <%= total %></span>
+            <div>
+              <% if (page > 1) { %><a href="<%= qs(page - 1) %>" class="dash-btn-ghost">Previous</a><% } %>
+              <span class="stu-page">Page <%= page %> of <%= pages %></span>
+              <% if (page < pages) { %><a href="<%= qs(page + 1) %>" class="dash-btn-ghost">Next</a><% } %>
+            </div>
+          </div>
+        <% } %>
+      </section>
+
+      <!-- Add / Edit dialog -->
+      <dialog id="studentDialog" class="dash-dialog stu-dialog">
+        <form method="POST" id="studentForm" novalidate>
+          <h3 id="studentDialogTitle">Add Student</h3>
+          <p class="stu-note" id="studentNote">Enter the details exactly as they appear in the school's official records. Students must match all three fields to register.</p>
+          <div class="dash-field stu-field">
+            <label for="sf_full_name">Full Name</label>
+            <input type="text" id="sf_full_name" name="full_name" maxlength="150" required placeholder="e.g. Juan D. Dela Cruz">
+          </div>
+          <div class="dash-field stu-field">
+            <label for="sf_student_id">Student ID</label>
+            <input type="text" id="sf_student_id" name="student_id" maxlength="20" required placeholder="e.g. 2412860" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="dash-field stu-field">
+            <label for="sf_cspc_email">CSPC Email</label>
+            <input type="email" id="sf_cspc_email" name="cspc_email" maxlength="255" required placeholder="username@my.cspc.edu.ph" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="dash-field stu-field">
+            <label for="sf_course">Course / Program <span class="stu-opt">(optional)</span></label>
+            <input type="text" id="sf_course" name="course" maxlength="150" placeholder="e.g. BS Information Technology">
+          </div>
+          <div class="stu-row">
+            <div class="dash-field stu-field">
+              <label for="sf_year_level">Year Level <span class="stu-opt">(optional)</span></label>
+              <input type="text" id="sf_year_level" name="year_level" maxlength="30" placeholder="e.g. 3rd Year" autocomplete="off">
+            </div>
+            <div class="dash-field stu-field">
+              <label for="sf_section">Section <span class="stu-opt">(optional)</span></label>
+              <input type="text" id="sf_section" name="section" maxlength="30" placeholder="e.g. D" autocomplete="off">
+            </div>
+          </div>
+          <div class="dash-dialog-actions">
+            <button type="button" class="dash-btn-ghost" id="studentCancel">Cancel</button>
+            <button type="submit" class="dash-btn-blue dash-btn-solid" id="studentSubmit">Save Record</button>
+          </div>
+        </form>
+      </dialog>
+
+      <script src="/js/select.js"></script>
+      <script type="application/json" id="student-form-data"><%- JSON.stringify(form || null).replace(/</g, '\\u003c') %></script>
+      <script src="/js/admin-students.js"></script>
+<%- include('../partials/dash-close') %>

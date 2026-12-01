@@ -1,25 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <%- include('partials/pub-head') %>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | CSPC Feedback &amp; Suggestion System</title>
+  <meta name="description" content="Answers to common questions about submitting and tracking feedback with the CSPC Feedback and Suggestion System.">
+  <link rel="icon" href="/images/cspc-logo.png">
+  <link rel="stylesheet" href="/vendor/fonts/jakarta/index.css">
+  <link rel="stylesheet" href="/vendor/fonts/instrument-serif/latin-400-italic.css">
+  <link rel="stylesheet" href="/css/landing.css">
+  <link rel="stylesheet" href="/css/login.css">
 </head>
-<body class="pub-page">
-<%- include('partials/pub-header', { active: 'help' }) %>
+<body class="lp lg lg-doc">
+<%- include('student/_lg-header', { backHref: '/', backText: 'Back to Home', backNav: false }) %>
 
-  <section class="hero hero-compact">
-    <div class="wrap hero-inner">
-      <span class="hero-chip"><%- icon('circle-help', 12) %> We're here to help</span>
-      <h1>Help Center</h1>
-      <p>Answers to common questions about submitting and tracking feedback with the CSPC Feedback &amp; Suggestion System.</p>
-    </div>
-  </section>
+  <main id="main" class="lt-main">
+    <div class="lt-wrap">
 
-  <main class="wrap hp-wrap">
-    <div class="hp-col">
+      <header class="lt-hero">
+        <p class="lt-eyebrow">Help &middot; CSPC Feedback &amp; Suggestion System</p>
+        <h1>Help <em>Center</em></h1>
+        <p class="lt-lead">Answers to common questions about submitting and tracking feedback with the CSPC Feedback &amp; Suggestion System.</p>
+      </header>
 
-      <section class="hp-card">
-        <h2>Frequently Asked Questions</h2>
-        <div class="faq">
+      <div class="lh-grid">
+        <section class="lh-card lh-faq">
+          <h2>Frequently Asked Questions</h2>
+          <div class="faq lh-faqlist">
           <details class="faq-item">
             <summary>How do I submit feedback? <%- icon('chevron-down', 18) %></summary>
             <div class="faq-body"><p>Open the Submit page, choose the type of submission, select the college and category that apply, and fill in the subject and message. After you submit, the system gives you a tracking ticket number.</p></div>
@@ -41,7 +48,7 @@
             <div class="faq-body">
               <ul class="faq-list">
                 <li><strong>Pending</strong> &ndash; Your submission has been received and is waiting to be reviewed.</li>
-                <li><strong>In Review</strong> &ndash; The office is currently reviewing your submission.</li>
+                <li><strong>Under Review</strong> &ndash; The office is currently reviewing your submission.</li>
                 <li><strong>Resolved</strong> &ndash; Action has been taken on your concern, or a response has been provided.</li>
                 <li><strong>Closed</strong> &ndash; The submission has been completed and closed.</li>
               </ul>
@@ -63,36 +70,41 @@
             <summary>Which category should I choose? <%- icon('chevron-down', 18) %></summary>
             <div class="faq-body"><p>Choose the area your message is about: <%= CATEGORIES.join(', ') %>. If you are not sure, choose Other and the office will route it.</p></div>
           </details>
+          </div>
+        </section>
+
+        <div class="lh-side">
+          <section class="lh-card" id="contact">
+            <h2>Need more help?</h2>
+            <p class="lh-sub">If you cannot find the answer above, contact us:</p>
+            <ul class="lh-contact">
+              <li>
+                <span class="lh-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01"/></svg></span>
+                <div><span class="lh-label">Office</span><strong>Office of Student Affairs and Services</strong><strong>Camarines Sur Polytechnic Colleges</strong></div>
+              </li>
+              <li>
+                <span class="lh-ico"><%- icon('phone', 15) %></span>
+                <div><span class="lh-label">Phone</span><strong><%= SUPPORT.phone %></strong></div>
+              </li>
+              <li>
+                <span class="lh-ico"><%- icon('clock', 15) %></span>
+                <div><span class="lh-label">Office hours</span><strong><%= SUPPORT.hours %></strong></div>
+              </li>
+              <li>
+                <span class="lh-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>
+                <div><span class="lh-label">Location</span><strong><%= SUPPORT.location %></strong></div>
+              </li>
+            </ul>
+          </section>
+
+          <aside class="lh-alert" role="note">
+            <h3><%- icon('alert-triangle', 15) %> This system is not for emergencies.</h3>
+            <p>If you or someone else is in immediate danger, or you need urgent help with a safety concern, please go directly to the Office of Student Affairs and Services or the campus guidance office, or contact your local emergency services.</p>
+          </aside>
         </div>
-      </section>
-
-      <section class="hp-card" id="contact">
-        <h2>Need more help?</h2>
-        <p class="hp-sub">If you cannot find the answer above, contact us:</p>
-        <dl class="hp-contact">
-          <div><dt>Office</dt><dd>Office of Student Affairs and Services<br>Camarines Sur Polytechnic Colleges</dd></div>
-          <div><dt>Phone</dt><dd><%= SUPPORT.phone %></dd></div>
-          <div><dt>Office hours</dt><dd><%= SUPPORT.hours %></dd></div>
-          <div><dt>Location</dt><dd><%= SUPPORT.location %></dd></div>
-        </dl>
-      </section>
-
-      <aside class="hp-notice" role="note">
-        <span class="hp-notice-icon"><%- icon('alert-triangle', 18) %></span>
-        <div>
-          <strong>This system is not for emergencies.</strong>
-          <p>If you or someone else is in immediate danger, or you need urgent help with a safety concern, please go directly to the Office of Student Affairs and Services or the campus guidance office, or contact your local emergency services.</p>
-        </div>
-      </aside>
-
-      <div class="hp-links">
-        <a href="/" class="btn btn-primary">Submit Feedback <%- icon('arrow-right', 16) %></a>
-        <a href="/track" class="btn btn-ghost">Track Status</a>
       </div>
 
     </div>
   </main>
-
-  <%- include('partials/pub-footer') %>
 </body>
 </html>

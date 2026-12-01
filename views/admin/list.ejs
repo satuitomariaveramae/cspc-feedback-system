@@ -1,4 +1,4 @@
-<%- include('../partials/dash-open', { active: 'feedback', pendingCount: pendingCount, searchValue: filters.q || '', hideSearch: true }) %>
+<%- include('../partials/dash-open', { active: 'feedback', pendingCount: pendingCount, searchValue: filters.q || '' }) %>
 
       <div class="dash-head">
         <div>
@@ -82,14 +82,14 @@
             <tbody>
               <% feedbacks.forEach(fb => { %>
                 <tr>
-                  <td class="nowrap ticket"><%= fb.ticket_no %></td>
+                  <td class="nowrap ticket"><a href="/admin/feedbacks/<%= fb.id %>"><%= fb.ticket_no %></a></td>
                   <td class="subject"><%= fb.subject %></td>
                   <td class="cat" title="<%= fb.college %>"><%= shortCollege(fb.college) %></td>
                   <td class="cat"><%= fb.category %></td>
                   <td class="nowrap type"><%= fb.feedback_type %></td>
                   <td class="nowrap"><span class="dash-badge <%= statusClass(fb.status) %>"><span class="b-dot"></span><%= fb.status %></span></td>
-                  <td class="nowrap date"><%= new Date(String(fb.created_at).replace(' ', 'T') + 'Z').toLocaleDateString('en-PH', { timeZone: 'Asia/Manila' }) %></td>
-                  <td class="right"><a href="/admin/feedbacks/<%= fb.id %>" class="dash-btn-view">View</a></td>
+                  <td class="nowrap date"><%= new Date(String(fb.created_at).replace(' ', 'T') + 'Z').toLocaleDateString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric' }) %></td>
+                  <td class="right"><a href="/admin/feedbacks/<%= fb.id %>" class="dash-btn-view">View <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></td>
                 </tr>
               <% }) %>
               <% if (feedbacks.length === 0) { %>

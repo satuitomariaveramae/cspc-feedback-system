@@ -1,0 +1,231 @@
+/* =====================================================================
+   My Profile page — layout & styling from the supplied UX Pilot design.
+   Namespaced "pf-". The Student Dashboard navbar (.sd-header) is reused
+   untouched; only the content below it is defined here.
+   ===================================================================== */
+:root {
+  --pf-navy: #0f2557;
+  --pf-blue: #2563eb;
+  --pf-blue-soft: #2b59c3;
+  --pf-text: #56617a;
+  --pf-label: #5d667b;
+  --pf-border: #e3e8f2;
+  --pf-field: #f7f9fc;
+  --pf-card-shadow: 0 1px 2px rgba(30, 58, 138, .05), 0 10px 30px rgba(30, 58, 138, .07);
+}
+
+/* ---------- Fixed layout: the page never scrolls, only .pf-main does ---------- */
+html:has(.pf-body), .pf-body { height: 100%; overflow: hidden; }
+.pf-body {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  max-width: 100vw;
+  overflow: hidden;
+  font-family: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: linear-gradient(135deg, #f8faff 0%, #eef3fd 55%, #cfdcf6 100%);
+  background-attachment: fixed;
+}
+.pf-body .sd-header { flex: none; position: relative; top: auto; }   /* stays at the top; does not scroll */
+
+.pf-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;                 /* fixed page: nothing scrolls */
+  padding: 30px 0 24px;
+}
+
+.pf-wrap { width: 100%; max-width: 908px; margin: 0 auto; padding: 0 24px; }
+
+/* ---------- Title ---------- */
+.pf-eyebrow { display: flex; align-items: center; gap: 12px; font-size: 10px; font-weight: 700; letter-spacing: .2em; color: var(--pf-blue); }
+.pf-eyebrow span { width: 28px; height: 1px; background: var(--pf-navy); display: block; flex: none; }
+.pf-body .pf-title { margin: 28px 0 22px; font-size: 36px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; color: var(--pf-navy); }
+.pf-body .pf-title em { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 41px; letter-spacing: -.01em; color: var(--pf-blue-soft); }
+
+/* ---------- Cards ---------- */
+.pf-card { background: #fff; border: 1px solid #edf0f7; border-radius: 22px; box-shadow: var(--pf-card-shadow); }
+:where(.pf-body) :is(h1, h2, p) { margin: 0; }
+
+.pf-identity { display: flex; align-items: center; gap: 22px; padding: 22px 22px; margin-bottom: 18px; }
+.pf-avatar { width: 70px; height: 70px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; letter-spacing: .02em; color: #fff; background: linear-gradient(145deg, #2f63d8 0%, #1d3a8c 100%); box-shadow: 0 0 0 4px #fff, 0 6px 18px rgba(30, 58, 138, .28); }
+.pf-id-text { min-width: 0; flex: 1; }
+.pf-body .pf-id-text h2 { font-size: 19px; line-height: 1.2; font-weight: 800; color: var(--pf-navy); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.pf-body .pf-id-text p { margin-top: 3px; font-size: 13.5px; font-weight: 500; color: var(--pf-text); }
+.pf-verified { display: inline-flex; align-items: center; gap: 6px; margin-top: 7px; padding: 4px 11px; border-radius: 999px; background: #eafaf1; border: 1px solid #c4ebd3; color: #15803d; font-size: 11.5px; font-weight: 600; }
+.pf-id-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+
+.pf-btn { height: 38px; padding: 0 18px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, transform .15s, box-shadow .15s; }
+.pf-btn[hidden] { display: none; }
+.pf-btn-ghost { background: #fff; color: var(--pf-navy); border: 1px solid var(--pf-border); box-shadow: 0 1px 2px rgba(30, 58, 138, .05); }
+.pf-btn-ghost svg { color: var(--pf-blue); }
+.pf-btn-ghost:hover { background: #f8faff; border-color: #cfd9ee; }
+.pf-btn-primary { background: var(--pf-blue); color: #fff; border: 1px solid var(--pf-blue); box-shadow: 0 8px 18px rgba(37, 99, 235, .3); }
+.pf-btn-primary:hover { background: #1d52c9; transform: translateY(-1px); }
+.pf-btn-primary:disabled, .pf-modal-save:disabled { opacity: .65; cursor: progress; transform: none; }
+.pf-btn-ico { display: inline-flex; }
+.pf-btn:focus-visible, .pf-modal-save:focus-visible { outline: 2px solid var(--pf-blue); outline-offset: 2px; }
+
+/* ---------- Sections ---------- */
+.pf-section { padding: 22px 22px 22px; margin-bottom: 18px; }
+.pf-body .pf-section h2 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; color: var(--pf-navy); letter-spacing: -.01em; }
+.pf-body .pf-sub { margin-top: 5px; font-size: 13px; font-weight: 500; color: var(--pf-text); }
+.pf-chip { padding: 3px 10px; border-radius: 999px; background: #e6eefe; color: var(--pf-blue); font-size: 10.5px; font-weight: 700; letter-spacing: 0; }
+
+.pf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; margin-top: 20px; }
+.pf-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pf-field { min-width: 0; }
+.pf-field label { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; color: var(--pf-label); }
+.pf-field label svg { color: #6b7893; }
+
+.pf-field input, .pf-select select {
+  width: 100%; height: 38px; padding: 0 13px; border-radius: 11px;
+  background: var(--pf-field); border: 1px solid var(--pf-border);
+  font-family: inherit; font-size: 13.5px; font-weight: 600; color: var(--pf-navy);
+  outline: none; transition: border-color .15s, box-shadow .15s, background .15s;
+  text-overflow: ellipsis;
+}
+.pf-field input::placeholder { color: #98a2b8; font-weight: 500; }
+.pf-field input[readonly] { cursor: default; }
+.pf-field input[readonly]:not(#f-contact) { color: var(--pf-navy); }
+
+.pf-select { position: relative; }
+.pf-select select { appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer; }
+.pf-select select:disabled { cursor: default; opacity: 1; color: var(--pf-navy); -webkit-text-fill-color: var(--pf-navy); }
+.pf-select svg { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); color: #3d4a66; pointer-events: none; }
+
+/* editable state */
+.pf-form-editing #f-contact, .pf-form-editing .pf-select select { background: #fff; border-color: #bcd0f7; }
+.pf-form-editing #f-contact:focus, .pf-form-editing .pf-select select:focus, .pf-field input:focus-visible { border-color: var(--pf-blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+.pf-field input.has-error { border-color: #e5393e; box-shadow: 0 0 0 3px rgba(229, 57, 62, .12); }
+.pf-err { display: block; margin-top: 6px; font-size: 11.5px; font-weight: 600; color: #dc2626; }
+.pf-err[hidden] { display: none; }
+
+.pf-body .pf-note { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 11.5px; font-weight: 500; color: var(--pf-text); }
+.pf-note-lock { display: inline-flex; color: var(--pf-blue); flex: none; }
+
+.pf-privacy { display: flex; align-items: flex-start; gap: 10px; margin-top: 20px; padding: 14px 16px; border-radius: 12px; background: #f1f6ff; border: 1px solid #dde8fb; }
+.pf-privacy-ico { display: inline-flex; margin-top: 2px; color: var(--pf-blue); flex: none; }
+.pf-privacy p { font-size: 12.5px; line-height: 1.6; font-weight: 500; color: #3d4a66; }
+
+/* ---------- Change password dialog (reuses the navbar's .sd-modal shell) ---------- */
+.pf-pw-card { max-width: 400px; font-family: 'Plus Jakarta Sans Variable', 'Inter', system-ui, sans-serif; }
+.pf-pw-card h2 { color: var(--pf-navy); }
+.pf-pw-card p { margin-bottom: 16px; }
+.pf-pw-card .pf-field { margin-bottom: 14px; }
+.pf-pw-card .pf-field input { background: #fff; }
+.pf-pw-card .pf-hint { margin: 0 0 18px; font-size: 11.5px; line-height: 1.5; color: var(--pf-text); }
+.pf-modal-save { font-family: inherit; font-size: 14px; font-weight: 600; padding: 9px 18px; border-radius: 10px; cursor: pointer; border: 1px solid var(--pf-blue); background: var(--pf-blue); color: #fff; }
+.pf-modal-save:hover { background: #1d52c9; }
+
+/* ---------- Notifications ---------- */
+.pf-toast { position: fixed; right: 24px; bottom: 24px; z-index: 300; max-width: min(380px, calc(100vw - 32px)); padding: 13px 18px 13px 16px; border-radius: 12px; background: #fff; border: 1px solid var(--pf-border); border-left-width: 4px; box-shadow: 0 16px 40px rgba(15, 37, 87, .18); font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--pf-navy); animation: pf-in .22s ease-out; }
+.pf-toast[hidden] { display: none; }
+.pf-toast.is-ok { border-left-color: #16a34a; }
+.pf-toast.is-error { border-left-color: #dc2626; }
+@keyframes pf-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pf-toast { animation: none; } .pf-btn { transition: none; } }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 860px) {
+  .pf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pf-identity { flex-wrap: wrap; }
+  .pf-id-actions { width: 100%; justify-content: flex-end; }
+}
+@media (max-width: 560px) {
+  .pf-wrap { padding: 0 16px; }
+  .pf-grid, .pf-grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .pf-title { font-size: 30px; }
+  .pf-title em { font-size: 34px; }
+  .pf-id-actions { flex-wrap: wrap; }
+  .pf-id-actions .pf-btn { flex: 1 1 auto; }
+}
+
+/* password changed: same success look as the forgot-password flow */
+.pf-pw-done { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 0 2px; }
+.pf-pw-done[hidden] { display: none; }
+.pf-okbadge { width: 52px; height: 52px; margin: 0 0 18px; border-radius: 50%; display: grid; place-items: center; background: #eafaf1; color: #22a76e; animation: pf-pop .35s cubic-bezier(.2, .9, .3, 1.3); }
+.pf-okbadge svg { width: 26px; height: 26px; }
+.pf-pw-card .pf-pw-done h3 { margin: 0; font-size: 1.22rem; font-weight: 800; line-height: 1.2; color: var(--pf-navy); letter-spacing: -.01em; }
+.pf-pw-card .pf-pw-done p { margin: 8px 0 26px; font-size: .84rem; line-height: 1.55; color: #5a6a8c; }
+.pf-done-btn { width: 100%; height: 46px; border: 0; border-radius: 12px; cursor: pointer; font-family: inherit; font-size: .94rem; font-weight: 700; color: #fff; background: linear-gradient(180deg, #2f6df0, #1d4ed8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); transition: transform .2s, filter .2s; }
+.pf-done-btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.pf-done-btn:focus-visible { outline: 2px solid var(--pf-blue); outline-offset: 2px; }
+@keyframes pf-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pf-okbadge { animation: none; } .pf-done-btn { transition: none; } }
+
+/* =====================================================================
+   Edit Profile modal
+   ===================================================================== */
+.pf-avatar { overflow: hidden; }
+.pf-avatar img, .pf-m-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.pf-overlay { position: fixed; inset: 0; z-index: 250; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 37, 87, .38); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); opacity: 0; transition: opacity .22s ease; }
+.pf-overlay[hidden] { display: none; }
+.pf-overlay.is-open { opacity: 1; }
+.pf-modal { width: 100%; max-width: 640px; max-height: calc(100dvh - 40px); display: flex; background: #fff; border-radius: 22px; box-shadow: 0 30px 80px rgba(15, 37, 87, .35), 0 2px 6px rgba(15, 37, 87, .08); transform: translateY(14px) scale(.97); opacity: 0; transition: transform .26s cubic-bezier(.2, .8, .3, 1), opacity .22s ease; font-family: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
+.pf-overlay.is-open .pf-modal { transform: none; opacity: 1; }
+.pf-modal form { display: flex; flex-direction: column; width: 100%; min-height: 0; }
+
+.pf-m-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px 16px; border-bottom: 1px solid #edf0f7; flex: none; }
+.pf-modal h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--pf-navy); }
+.pf-m-x { width: 36px; height: 36px; border-radius: 10px; border: 0; background: transparent; color: #6b7893; display: grid; place-items: center; cursor: pointer; transition: background .15s, color .15s; }
+.pf-m-x:hover { background: #eef3fd; color: var(--pf-navy); }
+.pf-m-x:focus-visible { outline: 2px solid var(--pf-blue); outline-offset: 1px; }
+
+.pf-m-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 24px 6px; scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: contain; }
+.pf-m-body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.pf-m-sec { padding: 18px 0; border-bottom: 1px solid #edf0f7; }
+.pf-m-sec:last-child { border-bottom: 0; }
+.pf-modal .pf-m-h { margin: 0; font-size: 14.5px; font-weight: 800; color: var(--pf-navy); letter-spacing: -.005em; }
+.pf-m-h-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pf-verified-sm { margin-top: 0; padding: 3px 10px; font-size: 11px; }
+.pf-m-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; margin-top: 14px; }
+.pf-span2 { grid-column: 1 / -1; }
+.pf-req { font-style: normal; color: #dc2626; }
+.pf-field.has-value .pf-req { display: none; }
+.pf-opt { margin-left: auto; font-size: 10px; font-weight: 600; letter-spacing: 0; color: #8a94ab; }
+
+.pf-m-photo { display: flex; align-items: center; gap: 20px; }
+.pf-m-avatar { width: 84px; height: 84px; flex: none; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; color: #fff; background: linear-gradient(145deg, #2f63d8 0%, #1d3a8c 100%); box-shadow: 0 0 0 4px #fff, 0 0 0 5px #dbe5fa, 0 6px 18px rgba(30, 58, 138, .25); }
+.pf-m-photo-text { min-width: 0; }
+.pf-modal .pf-m-photo-text h3 { margin: 0; font-size: 14.5px; font-weight: 800; color: var(--pf-navy); }
+.pf-modal .pf-m-photo-text p { margin: 3px 0 10px; font-size: 12px; font-weight: 500; color: var(--pf-text); }
+.pf-m-upload { height: 36px; margin-top: 12px; }
+
+.pf-modal .pf-field input { background: #fff; border-color: #d5def0; }
+.pf-modal .pf-field input:focus { border-color: var(--pf-blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+.pf-modal .pf-field.pf-locked input { background: var(--pf-field); border-color: var(--pf-border); color: #4b5876; cursor: not-allowed; }
+.pf-modal .pf-field.pf-locked label svg { color: #6b7893; }
+
+.pf-m-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 24px 18px; border-top: 1px solid #edf0f7; flex: none; }
+.pf-m-foot .pf-btn { height: 40px; min-width: 104px; }
+
+body.pf-lock { overflow: hidden; }
+
+@media (max-width: 560px) {
+  .pf-overlay { padding: 10px; align-items: flex-end; }
+  .pf-modal { max-height: calc(100dvh - 20px); border-radius: 20px; }
+  .pf-m-head, .pf-m-body, .pf-m-foot { padding-left: 18px; padding-right: 18px; }
+  .pf-m-grid { grid-template-columns: minmax(0, 1fr); }
+  .pf-span2 { grid-column: auto; }
+  .pf-m-photo { gap: 16px; }
+  .pf-m-foot .pf-btn { flex: 1 1 0; }
+}
+@media (prefers-reduced-motion: reduce) { .pf-overlay, .pf-modal { transition: none; } }
+
+
+/* ---------- My Profile stays one fixed screen ---------- */
+@media (max-height: 860px) {
+  .pf-main { padding: 14px 0 12px; }
+  .pf-body .pf-title { margin: 6px 0 12px; font-size: 30px; }
+  .pf-body .pf-title em { font-size: 34px; }
+  .pf-identity { padding: 16px 20px; margin-bottom: 12px; }
+  .pf-section { padding: 16px 20px; margin-bottom: 12px; }
+  .pf-body .pf-note { margin-top: 12px; }
+}
+/* Phones / very short windows cannot fit everything on one screen: let the content move, with the scrollbar hidden. */
+@media (max-width: 860px), (max-height: 680px) {
+  .pf-main { overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: contain; }
+  .pf-main::-webkit-scrollbar { display: none; width: 0; height: 0; }
+}

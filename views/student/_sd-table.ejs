@@ -1,0 +1,34 @@
+<%
+  // Shared submissions table: Ticket Number | Subject | Department | Category | Type | Date & Time | Status
+  const _filter = (typeof filterable !== 'undefined') && filterable;
+  const _empty = (typeof emptyText !== 'undefined') ? emptyText : 'You have not submitted any feedback yet.';
+%>
+<div class="sd-table-wrap">
+  <table class="sd-table sd-table-6"<%- (typeof tableId !== 'undefined') ? ' id="' + tableId + '"' : '' %>>
+    <colgroup>
+      <col style="width:20%"><col style="width:20%"><col style="width:25%"><col style="width:15%"><col style="width:7%"><col style="width:17%"><col style="width:120px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Ticket Number</th><th>Subject</th><th>Department</th><th>Category</th><th>Type</th><th>Date &amp; Time</th><th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% rows.forEach(function (r) {
+           const grp = (r.statusKey === 'resolved' || r.statusKey === 'closed') ? 'resolved' : (r.statusKey === 'pending' ? 'pending' : 'review'); %>
+        <tr data-group="<%= grp %>">
+          <td data-label="Ticket Number"><a href="/student/track?ticket=<%= r.id %>" class="sd-ticket"><%= r.ticket_no %></a></td>
+          <td data-label="Subject" class="sd-subj"><%= r.subject %></td>
+          <td data-label="Department" class="sd-muted"><%= r.dept %></td>
+          <td data-label="Category" class="sd-muted"><%= r.category %></td>
+          <td data-label="Type" class="sd-muted"><%= r.feedback_type %></td>
+          <td data-label="Date &amp; Time" class="sd-dt"><span class="sd-dt-date"><%= r.dateNumeric %></span><span class="sd-dt-time"><%= r.timeShort %></span></td>
+          <td data-label="Status"><span class="sd-chip sd-chip-<%= r.statusKey %>"><%= r.statusLabel %></span></td>
+        </tr>
+      <% }) %>
+      <tr class="sd-empty-row"<%- (typeof emptyId !== 'undefined') ? ' id="' + emptyId + '"' : '' %> <%- rows.length ? 'hidden' : '' %>>
+        <td colspan="7"><%= _empty %></td>
+      </tr>
+    </tbody>
+  </table>
+</div>

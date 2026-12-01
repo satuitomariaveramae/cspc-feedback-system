@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('_sd-head') %>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Plus+Jakarta+Sans:wght@800&display=swap" rel="stylesheet">
+</head>
+<body class="sd-body">
+  <%- include('_sd-header') %>
+
+  <main class="sd-main">
+    <div class="sd-container">
+
+      <%
+        const _now = new Date();
+        const resolvedThisMonth = (recent || []).filter(function (r) {
+          if (!['Resolved', 'Closed'].includes(r.status)) return false;
+          const d = new Date(String(r.updated_at || r.created_at).replace(' ', 'T'));
+          return d.getFullYear() === _now.getFullYear() && d.getMonth() === _now.getMonth();
+        }).length;
+      %>
+      <!-- Greeting card -->
+      <section class="sd-greet">
+        <div class="sd-greet-text">
+          <span class="sd-greet-eyebrow">STUDENT DASHBOARD</span>
+          <h1>Hello, <em><%= firstName %>!</em></h1>
+          <p>Welcome to your overview of feedback and suggestions.</p>
+        </div>
+
+        <div class="sd-greet-visual" aria-hidden="true">
+          <span class="sd-greet-dots"></span>
+          <div class="sd-greet-orb">
+            <span class="sd-greet-ring"></span>
+            <span class="sd-greet-main"><%- sdIcon('message', 30) %></span>
+            <span class="sd-greet-chip sd-greet-bulb"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></svg></span>
+            <span class="sd-greet-chip sd-greet-shield"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span>
+            <span class="sd-greet-chip sd-greet-bell"><%- sdIcon('bell', 15) %><i></i></span>
+            <span class="sd-greet-pill">
+              <b><%- sdIcon('check-circle', 13) %></b>
+              <span><strong><%= resolvedThisMonth %> resolved</strong><small>This month</small></span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- My Submissions (latest three + call to action) -->
+      <section class="sd-section">
+        <div class="sd-subs-head">
+          <div>
+            <h2>My Submissions</h2>
+            <p><%= activeCount %> active ticket<%= activeCount === 1 ? '' : 's' %></p>
+          </div>
+          <a href="/student/track" class="sd-subs-track">Track all <%- sdIcon('arrow-right', 13) %></a>
+        </div>
+
+        <div class="sd-cards">
+          <% cards.forEach(function (c) { %>
+            <a href="/student/track?ticket=<%= c.id %>" class="sd-card sd-sub-card">
+              <% if (c.previews && c.previews.length) { %>
+                <div class="sd-sub-art sd-sub-art-files<%= c.previews.length > 1 ? ' is-multi' : '' %>">
+                  <% c.previews.forEach(function (pv, i) { %>
+                    <%- include('_sd-file-tile', { p: pv, ticket: c.ticket_no, more: (i === c.previews.length - 1) ? c.previewMore : 0 }) %>
+                  <% }) %>
+                  <span class="sd-sub-pill"><%- sdIcon('paperclip', 11) %><%= c.previewSummary %></span>
+                </div>
+              <% } else { %>
+                <div class="sd-sub-art sd-sub-art-empty">
+                  <span class="sd-sub-empty-ico"><%- sdIcon('file-text', 16) %></span>
+                  <span class="sd-sub-empty-txt">No attachments submitted</span>
+                  <span class="sd-sub-pill"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Text-only submission</span>
+                </div>
+              <% } %>
+              <div class="sd-sub-body">
+                <div class="sd-sub-row">
+                  <span class="sd-sub-ticket"><%= c.ticket_no %></span>
+                  <span class="sd-sub-chip sd-sub-chip-<%= c.statusKey %>">
+                    <% if (c.statusKey === 'resolved') { %><%- sdIcon('check-circle', 10) %><% } else if (c.statusKey === 'investigating') { %><%- sdIcon('search', 10) %><% } else { %><%- sdIcon('clock', 10) %><% } %>
+                    <%= c.statusKey === 'investigating' ? 'Investigating' : c.statusLabel %>
+                  </span>
+                </div>
+                <h3 title="<%= c.subject %>"><%= c.subject %></h3>
+              </div>
+            </a>
+          <% }) %>
+
+          <% if (cards.length === 0) { %>
+            <div class="sd-card sd-card-empty">
+              <span class="sd-empty-ico"><%- sdIcon('inbox', 22) %></span>
+              <h3>No submissions yet</h3>
+              <p>Feedback you send while logged in will appear here with its ticket number and status.</p>
+            </div>
+          <% } %>
+
+          <div class="sd-promo">
+            <span class="sd-promo-ico"><%- sdIcon('chat-plus', 22) %></span>
+            <span class="sd-promo-circle" aria-hidden="true"></span>
+            <h3>Have something to share?</h3>
+            <p>Send a suggestion, complaint, commendation, or inquiry.</p>
+            <a href="/student/submit" class="sd-promo-btn"><%- sdIcon('plus', 14) %> Add new</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recent Submissions (full width) -->
+      <section class="sd-lower">
+        <div class="sd-panel sd-recent">
+          <div class="sd-panel-head">
+            <h2>Recent Submissions</h2>
+            <div class="sd-tabs" role="tablist" aria-label="Filter submissions">
+              <button type="button" class="active" data-filter="all" role="tab" aria-selected="true">All</button>
+              <button type="button" data-filter="pending" role="tab" aria-selected="false">Pending</button>
+              <button type="button" data-filter="progress" role="tab" aria-selected="false">In Progress</button>
+              <button type="button" data-filter="resolved" role="tab" aria-selected="false">Resolved</button>
+              <button type="button" data-filter="closed" role="tab" aria-selected="false">Closed</button>
+            </div>
+          </div>
+          <%- include('_sd-recent-table', { rows: recent }) %>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <%- include('_ss-footer') %>
+</body>
+</html>
