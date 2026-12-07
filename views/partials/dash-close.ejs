@@ -29,12 +29,55 @@
           var a = e.target.closest && e.target.closest('a[data-notif]');
           if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
           e.preventDefault();
-          var li = a.closest('li'); if (li) { li.classList.remove('is-unread'); li.classList.add('is-read'); }
+          var li = a.closest('li'), was = !!(li && li.classList.contains('is-unread'));
+          if (li) { li.classList.remove('is-unread'); li.classList.add('is-read'); }
+          if (was) setBadge(Math.max(0, unreadNow - 1));
           var done = false, once = function () { if (!done) { done = true; window.location.href = a.getAttribute('href'); } };
           setTimeout(once, 1500);
           fetch('/admin/notifications/' + encodeURIComponent(a.getAttribute('data-notif')) + '/read', { method: 'POST', credentials: 'same-origin' }).then(once, once);
         });
         document.addEventListener('click', function () { setOpen(false); });
+        // Badge + "N unread" pill.
+        var unreadNow = parseInt((document.getElementById('dashNotifCount') || {}).textContent, 10) || 0;
+        var setBadge = function (n) {
+          unreadNow = n;
+          var badge = document.getElementById('dashBadge'), pill = document.getElementById('dashNotifCount');
+          if (n > 0) {
+            if (!badge) { badge = document.createElement('span'); badge.className = 'dash-bell-badge'; badge.id = 'dashBadge'; bell.appendChild(badge); }
+            badge.textContent = n > 9 ? '9+' : n;
+          } else if (badge) badge.remove();
+          if (pill) { pill.hidden = n === 0; pill.textContent = n + ' unread'; }
+        };
+        // Automatic updates: poll the admin's notifications and redraw the list + badge when something changes.
+        var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); };
+        var lastSig = null;
+        var render = function (d) {
+          var sig = JSON.stringify([d.unread, d.items.map(function (n) { return [n.id, n.read ? 1 : 0, n.ago, n.status]; })]);
+          if (sig === lastSig) return;
+          lastSig = sig;
+          setBadge(d.unread || 0);
+          var ul = document.getElementById('dashNotifList'), empty = document.getElementById('dashNotifEmpty');
+          if (!ul) return;
+          ul.hidden = !d.items.length;
+          if (empty) empty.hidden = d.items.length > 0;
+          ul.innerHTML = d.items.map(function (n) {
+            return '<li class="' + (n.read ? 'is-read' : 'is-unread') + '"><a href="/admin/feedbacks/' + encodeURIComponent(n.id) + '" data-notif="' + esc(n.id) + '">' +
+              '<span class="dash-notif-line"><span class="dash-notif-ticket">' + esc(n.ticket_no) + '</span>' +
+              '<span class="dash-notif-tag' + (n.type === 'Complaint' ? ' is-complaint' : '') + '">' + esc(n.type) + '</span></span>' +
+              '<span class="dash-notif-subject">' + esc(n.subject) + '</span>' +
+              '<span class="dash-notif-time">' + esc(n.when) + ' &middot; ' + esc(n.ago) + ' &middot; ' + esc(n.status) + '</span></a></li>';
+          }).join('');
+        };
+        var poll = function () {
+          if (document.hidden) return;
+          fetch('/admin/notifications.json', { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) { if (d && d.items) render(d); })
+            .catch(function () {});
+        };
+        setInterval(poll, 8000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+        window.addEventListener('pageshow', function (ev) { if (ev.persisted) window.location.reload(); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setOpen(false); bell.focus(); } });
       }
       var logoutForm = document.getElementById('logoutForm');

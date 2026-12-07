@@ -84,36 +84,34 @@
       <% } %>
 
       <div class="dash-top-right">
-        <% const _n = (typeof notif !== 'undefined' && notif) ? notif : { count: _pending, items: [] }; %>
+        <% const _n = (typeof notif !== 'undefined' && notif) ? notif : { count: _pending, unread: _pending, items: [] };
+        const _unread = (typeof _n.unread === 'number') ? _n.unread : _n.count; %>
         <div class="dash-notif" id="dashNotif">
           <button type="button" class="dash-bell" id="dashBell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-            <% if (_n.count > 0) { %><span class="dash-bell-badge"><%= _n.count > 9 ? '9+' : _n.count %></span><% } %>
+            <% if (_unread > 0) { %><span class="dash-bell-badge" id="dashBadge"><%= _unread > 9 ? '9+' : _unread %></span><% } %>
           </button>
           <div class="dash-notif-panel" id="dashNotifPanel" hidden>
             <div class="dash-notif-head">
               <strong>Notifications</strong>
-              <% if (_n.count > 0) { %><span><%= _n.count %> pending</span><% } %>
+              <span id="dashNotifCount"<%= _unread > 0 ? '' : ' hidden' %>><%= _unread %> unread</span>
             </div>
-            <% if (_n.items.length === 0) { %>
-              <div class="dash-notif-empty">You're all caught up.</div>
-            <% } else { %>
-              <ul class="dash-notif-list">
-                <% _n.items.forEach(function (it) { %>
-                  <li class="<%= it.read ? 'is-read' : 'is-unread' %>">
-                    <a href="/admin/feedbacks/<%= it.id %>" data-notif="<%= it.id %>">
-                      <span class="dash-notif-line">
-                        <span class="dash-notif-ticket"><%= it.ticket_no %></span>
-                        <span class="dash-notif-tag<%= it.type === 'Complaint' ? ' is-complaint' : '' %>"><%= it.type %></span>
-                      </span>
-                      <span class="dash-notif-subject"><%= it.subject %></span>
-                      <span class="dash-notif-time"><%= it.ago %></span>
-                    </a>
-                  </li>
-                <% }) %>
-              </ul>
-            <% } %>
-            <a href="/admin/feedbacks?status=Pending" class="dash-notif-foot">View all pending</a>
+            <div class="dash-notif-empty" id="dashNotifEmpty"<%= _n.items.length ? ' hidden' : '' %>>You're all caught up.</div>
+            <ul class="dash-notif-list" id="dashNotifList"<%= _n.items.length ? '' : ' hidden' %>>
+              <% _n.items.forEach(function (it) { %>
+                <li class="<%= it.read ? 'is-read' : 'is-unread' %>">
+                  <a href="/admin/feedbacks/<%= it.id %>" data-notif="<%= it.id %>">
+                    <span class="dash-notif-line">
+                      <span class="dash-notif-ticket"><%= it.ticket_no %></span>
+                      <span class="dash-notif-tag<%= it.type === 'Complaint' ? ' is-complaint' : '' %>"><%= it.type %></span>
+                    </span>
+                    <span class="dash-notif-subject"><%= it.subject %></span>
+                    <span class="dash-notif-time"><%= it.when %> &middot; <%= it.ago %> &middot; <%= it.status %></span>
+                  </a>
+                </li>
+              <% }) %>
+            </ul>
+            <a href="/admin/feedbacks" class="dash-notif-foot">View all feedback</a>
           </div>
         </div>
         <span class="dash-vsep"></span>
