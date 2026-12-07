@@ -4,7 +4,7 @@
   const _avatarUrl = student.avatar_url || '';
   const _act = (typeof sdActive !== 'undefined') ? sdActive : '';
   const _notif = (typeof sdNotif !== 'undefined' && sdNotif) ? sdNotif : [];
-  const _unread = _notif.filter(function (n) { return n.unread; }).length;
+  const _unread = (typeof sdUnread !== 'undefined' && sdUnread !== null) ? sdUnread : _notif.filter(function (n) { return n.unread; }).length;
 %>
 <header class="sd-header">
   <div class="sd-container sd-header-inner">

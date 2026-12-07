@@ -46,9 +46,10 @@
       if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
       e.preventDefault();
       // Mark it read right away (gray -> white) and lower the badge count.
-      var li = a.closest('li'); if (li) { li.classList.remove('is-unread'); li.classList.add('is-read'); }
+      var li = a.closest('li'), was = !!(li && li.classList.contains('is-unread'));
+      if (li) { li.classList.remove('is-unread'); li.classList.add('is-read'); }
       var badge = $('#sdBadge');
-      if (badge) { var left = panel.querySelectorAll('li.is-unread').length; if (left > 0) badge.textContent = left; else badge.remove(); }
+      if (badge && was) { var left = (parseInt(badge.textContent, 10) || 1) - 1; if (left > 0) badge.textContent = left; else badge.remove(); }
       var go = function () { window.location.href = a.getAttribute('href'); }, done = false;
       var once = function () { if (!done) { done = true; go(); } };
       setTimeout(once, 1500);
@@ -57,11 +58,11 @@
     // Automatic updates: poll the student's own notifications and redraw the list + badge when something changes.
     var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     var lastSig = null;
-    var render = function (items) {
-      var sig = JSON.stringify(items.map(function (n) { return [n.nid, n.unread ? 1 : 0, n.ago]; }));
+    var render = function (items, total) {
+      var unread = typeof total === 'number' ? total : items.filter(function (n) { return n.unread; }).length;
+      var sig = JSON.stringify([unread, items.map(function (n) { return [n.nid, n.unread ? 1 : 0, n.ago, n.text]; })]);
       if (sig === lastSig) return;
       lastSig = sig;
-      var unread = items.filter(function (n) { return n.unread; }).length;
       var badge = $('#sdBadge');
       if (unread > 0) {
         if (!badge) { badge = document.createElement('span'); badge.className = 'sd-badge'; badge.id = 'sdBadge'; bell.appendChild(badge); }
@@ -86,7 +87,7 @@
       if (document.hidden) return;
       fetch('/student/notifications.json', { credentials: 'same-origin', cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) { if (d && d.items) render(d.items); })
+        .then(function (d) { if (d && d.items) render(d.items, d.unread); })
         .catch(function () {});
     };
     setInterval(poll, 8000);

@@ -135,26 +135,52 @@ function adminNavInfo(row) {
   };
 }
 
-// Bell notification for a student (kind: 'under_review' | 'resolved'). Never blocks the admin action if it fails.
-async function notifyStudent(feedbackId, studentId, kind) {
+// ---- Student bell notifications ----------------------------------------------------------
+// Every ticket status has its own notification kind. The ticket's real status (feedbacks.status) is the source of truth.
+const STATUS_TO_KIND = { 'Pending': 'pending', 'In Review': 'under_review', 'Resolved': 'resolved', 'Closed': 'closed' };
+
+// Makes the NEWEST notification of each of the student's tickets match the ticket's current status in the database.
+// A status change that has no notification yet (admin action, student reopen, an older ticket, a change made directly in the database)
+// gets a new one. Earlier notifications are never changed or deleted, so they stay as history. Safe to call any number of times:
+// nothing is added while the newest notification already shows the current status, and a unique key stops two requests adding the same one.
+async function syncStudentNotifications(studentId, feedbackId) {
   if (!studentId) return;
   try {
-    // No duplicates for one admin action (double-click / resubmitted form): skip an identical notification made in the last 15 seconds.
-    const dup = await db.get(
-      `SELECT id FROM student_notifications
-        WHERE student_id = ? AND feedback_id = ? AND kind = ? AND created_at >= (NOW() - INTERVAL 15 SECOND) LIMIT 1`,
-      [studentId, feedbackId, kind]);
-    if (dup) return;
-    await db.run('INSERT INTO student_notifications (student_id, feedback_id, kind) VALUES (?, ?, ?)', [studentId, feedbackId, kind]);
-  } catch (e) { console.warn('notifyStudent failed:', e.message); }
+    const params = [studentId];
+    let only = '';
+    if (feedbackId) { only = ' AND f.id = ?'; params.push(feedbackId); }
+    const rows = await db.all(
+      `SELECT f.id, f.status, f.updated_at,
+              (SELECT n.status FROM student_notifications n WHERE n.feedback_id = f.id AND n.student_id = f.student_account_id ORDER BY n.id DESC LIMIT 1) AS last_status,
+              (SELECT COUNT(*) FROM student_notifications n2 WHERE n2.feedback_id = f.id AND n2.student_id = f.student_account_id) AS n_count
+         FROM feedbacks f
+        WHERE f.student_account_id = ?${only}`, params);
+    for (const r of rows) {
+      const kind = STATUS_TO_KIND[r.status];
+      if (!kind || r.last_status === r.status) continue;
+      const first = Number(r.n_count) === 0;
+      if (first && r.status === 'Pending') continue;            // a brand-new ticket: nothing has happened to it yet
+      // A ticket that changed long before notifications existed is added already-read, so old tickets don't flood the bell.
+      const changed = sqlToDate(r.updated_at);
+      const old = first && changed && (Date.now() - changed.getTime() > 60 * 60 * 1000);
+      await db.run(
+        'INSERT IGNORE INTO student_notifications (student_id, feedback_id, kind, status, event_at, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [studentId, r.id, kind, r.status, r.updated_at, old ? 1 : 0, r.updated_at]);
+    }
+  } catch (e) { console.warn('syncStudentNotifications failed:', e.message); }
 }
 
-// Student-facing title + message for each kind of update.
+// Called right after a status change. The notification always shows the status stored in the database (the 3rd argument is kept for older callers).
+async function notifyStudent(feedbackId, studentId) {
+  await syncStudentNotifications(studentId, feedbackId);
+}
+
+// Student-facing title + message for each status.
 function notifWording(kind, subject) {
   const s = subject ? ` \u201c${subject}\u201d` : '';
   switch (kind) {
     case 'under_review': return { title: 'Under Review', message: `Your feedback${s} is now being reviewed.` };
-    case 'resolved': return { title: 'Admin Responded', message: `The admin has responded to your feedback${s}. It has been marked as resolved.` };
+    case 'resolved': return { title: 'Resolved', message: `The admin has responded to your feedback${s}. It has been marked as Resolved.` };
     case 'closed': return { title: 'Closed', message: `Your feedback${s} has been closed.` };
     case 'pending': return { title: 'Pending', message: `Your feedback${s} is pending.` };
     default: return { title: 'Update', message: `There is an update on your feedback${s}.` };
@@ -1017,7 +1043,7 @@ app.get('/admin/feedbacks/:id', requireAuth, async (req, res) => {
   if (fb.status === 'Pending') {
     const moved = await db.run(`UPDATE feedbacks SET status = 'In Review', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'Pending'`, [fb.id]);
     fb = await db.get('SELECT * FROM feedbacks WHERE id = ?', [fb.id]);
-    if (moved && moved.affectedRows > 0) await notifyStudent(fb.id, fb.student_account_id, 'under_review');
+    if (moved && moved.affectedRows > 0) await notifyStudent(fb.id, fb.student_account_id);
   }
   const { c: pendingCount } = await db.get(`SELECT COUNT(*) c FROM feedbacks WHERE status = 'Pending'`);
   const attachments = await attachmentsFor(fb.id, '/admin/attachments/');
@@ -1059,7 +1085,7 @@ app.post('/admin/feedbacks/:id/respond', requireAuth, async (req, res) => {
     `UPDATE feedbacks SET status = 'Resolved', admin_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
     [note, fb.id]
   );
-  await notifyStudent(fb.id, fb.student_account_id, 'resolved');
+  await notifyStudent(fb.id, fb.student_account_id);
   setFlash(req, 'success', 'Response sent. The ticket is now marked Resolved and the student can see your reply.');
   back();
 });
@@ -1608,7 +1634,12 @@ const requireStudent = wrap(async function requireStudent(req, res, next) {
     course_abbr: programs.abbreviate(row.course)
   });
 
-  // Bell: one notification per event (Under Review / Responded) on this student's own tickets. They stay listed; read ones turn white.
+  // Bell: one notification per status change on this student's own tickets, newest first. Old ones stay listed; read ones turn white.
+  await syncStudentNotifications(me.id);   // first make sure the newest notification of every ticket matches its real status
+  const unreadRow = await db.get(
+    `SELECT COUNT(*) AS c FROM student_notifications n JOIN feedbacks f ON f.id = n.feedback_id AND f.student_account_id = n.student_id
+      WHERE n.student_id = ? AND n.is_read = 0`, [me.id]);
+  res.locals.sdUnread = Number(unreadRow && unreadRow.c) || 0;
   const notes = await db.all(
     `SELECT n.id AS nid, n.kind, n.is_read, n.created_at, f.id, f.ticket_no, f.subject
        FROM student_notifications n
@@ -1905,7 +1936,7 @@ app.post('/student/track/:id/confirm', requireStudent, async (req, res) => {
     [next, id, me.id]
   );
   const done = r && r.affectedRows > 0 ? (action === 'close' ? 'closed' : 'reopened') : '';
-  if (done === 'closed') await notifyStudent(id, me.id, 'closed');
+  if (done) await notifyStudent(id, me.id);   // Closed, or Under Review again after a reopen
   res.redirect('/student/track?ticket=' + id + (done ? '&notice=' + done : ''));
 });
 
@@ -2025,7 +2056,7 @@ async function loadProfile(studentId) {
 // The student's own bell notifications as JSON (the header polls this so new updates appear without a refresh).
 app.get('/student/notifications.json', requireStudent, (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ items: res.locals.sdNotif || [] });
+  res.json({ items: res.locals.sdNotif || [], unread: res.locals.sdUnread || 0 });
 });
 
 // A bell notification was clicked: it is marked as read (it stays listed, but turns white).

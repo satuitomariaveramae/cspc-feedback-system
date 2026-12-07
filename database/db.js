@@ -90,6 +90,22 @@ async function initDb() {
     console.log('Migrated: feedback_attachments.file_data added');
   }
 
+  // Bell notifications keep the ticket status they announce (so history stays accurate) and the moment of that status change.
+  const hasNotifStatus = await get(
+    `SELECT COUNT(*) AS c FROM information_schema.columns
+      WHERE table_schema = DATABASE() AND table_name = 'student_notifications' AND column_name = 'status'`
+  );
+  if (Number(hasNotifStatus.c) === 0) {
+    await run('ALTER TABLE student_notifications ADD COLUMN status VARCHAR(20) NULL AFTER kind');
+    await run('ALTER TABLE student_notifications ADD COLUMN event_at DATETIME NULL AFTER status');
+    await run(`UPDATE student_notifications SET status = CASE kind
+                 WHEN 'under_review' THEN 'In Review' WHEN 'resolved' THEN 'Resolved'
+                 WHEN 'closed' THEN 'Closed' WHEN 'pending' THEN 'Pending' ELSE NULL END`);
+    await run('ALTER TABLE student_notifications ADD KEY idx_snotif_feedback (feedback_id, id)');
+    await run('ALTER TABLE student_notifications ADD UNIQUE KEY uq_snotif_event (feedback_id, status, event_at)');
+    console.log('Migrated: student_notifications.status / event_at added');
+  }
+
   // Student password recovery (verification code + reset link) columns, added
   // after the students table first shipped.
   const hasReset = await get(
