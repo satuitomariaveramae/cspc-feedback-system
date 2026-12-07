@@ -128,3 +128,15 @@ CREATE TABLE IF NOT EXISTS student_notif_read (
   seen_updated_at DATETIME NOT NULL,
   PRIMARY KEY (student_id, feedback_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- One bell notification per event the student should hear about (ticket became Under Review / office responded).
+CREATE TABLE IF NOT EXISTS student_notifications (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  student_id INT UNSIGNED NOT NULL,
+  feedback_id INT UNSIGNED NOT NULL,
+  kind VARCHAR(20) NOT NULL,
+  is_read TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_snotif_student (student_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

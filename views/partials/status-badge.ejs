@@ -2,9 +2,10 @@
   // Shared status badge. Pass { status } = the raw status value from the database.
   const _sbMap = {
     'Pending':   { cls: 'sb-pending',   label: 'Pending' },
-    'In Review': { cls: 'sb-in-review', label: 'In Progress' },
+    'In Review': { cls: 'sb-in-review', label: 'Under Review' },
     'Resolved':  { cls: 'sb-resolved',  label: 'Resolved' },
     'Closed':    { cls: 'sb-closed',    label: 'Closed' }
   };
   const _sb = _sbMap[status] || _sbMap['Pending'];
-%><span class="status-badge <%= _sb.cls %>"><%= _sb.label %></span>
+  const _lbl = (typeof underReview !== 'undefined' && underReview && status === 'In Review') ? 'Under Review' : _sb.label;
+%><span class="status-badge <%= _sb.cls %>"><%= _lbl %></span>

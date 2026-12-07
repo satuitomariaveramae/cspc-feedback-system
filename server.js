@@ -135,6 +135,14 @@ function adminNavInfo(row) {
   };
 }
 
+// Bell notification for a student (kind: 'under_review' | 'resolved'). Never blocks the admin action if it fails.
+async function notifyStudent(feedbackId, studentId, kind) {
+  if (!studentId) return;
+  try {
+    await db.run('INSERT INTO student_notifications (student_id, feedback_id, kind) VALUES (?, ?, ?)', [studentId, feedbackId, kind]);
+  } catch (e) { console.warn('notifyStudent failed:', e.message); }
+}
+
 const requireAuth = wrap(async function requireAuth(req, res, next) {
   if (req.session.admin) {
     // Bell notifications: pending count + 5 newest pending tickets
@@ -947,6 +955,7 @@ app.get('/admin/feedbacks/:id', requireAuth, async (req, res) => {
   if (fb.status === 'Pending') {
     await db.run(`UPDATE feedbacks SET status = 'In Review', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'Pending'`, [fb.id]);
     fb = await db.get('SELECT * FROM feedbacks WHERE id = ?', [fb.id]);
+    await notifyStudent(fb.id, fb.student_account_id, 'under_review');
   }
   const { c: pendingCount } = await db.get(`SELECT COUNT(*) c FROM feedbacks WHERE status = 'Pending'`);
   const attachments = await attachmentsFor(fb.id, '/admin/attachments/');
@@ -994,6 +1003,7 @@ app.post('/admin/feedbacks/:id/respond', requireAuth, async (req, res) => {
     `UPDATE feedbacks SET status = 'Resolved', admin_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
     [note, fb.id]
   );
+  await notifyStudent(fb.id, fb.student_account_id, 'resolved');
   setFlash(req, 'success', 'Response sent. The ticket is now marked Resolved and the student can see your reply.');
   back();
 });
@@ -1145,7 +1155,7 @@ app.post('/student/register', async (req, res) => {
 const SIGNUP_CODE_TTL_MIN = 10;
 const SIGNUP_CODE_MAX_TRIES = 5;
 const SIGNUP_RESEND_GAP_S = 60;
-const SIGNUP_DUP_MSG = 'An account has already been registered with this Student ID or email address. Please log in instead.';
+const SIGNUP_DUP_MSG = 'Account already exists. Please log in or reset your password.';
 
 const sqlUtcMs = (v) => new Date(String(v).replace(' ', 'T') + 'Z').getTime();
 
@@ -1542,16 +1552,20 @@ const requireStudent = wrap(async function requireStudent(req, res, next) {
     course_abbr: programs.abbreviate(row.course)
   });
 
-  // Bell: the latest updates (a response or a status change) on this student's own tickets.
-  const updates = await db.all(
-    `SELECT f.id, f.ticket_no, f.subject, f.status, f.admin_notes, f.updated_at FROM feedbacks f
-      LEFT JOIN student_notif_read r ON r.feedback_id = f.id AND r.student_id = f.student_account_id
-      WHERE f.student_account_id = ? AND (f.status <> 'Pending' OR (f.admin_notes IS NOT NULL AND f.admin_notes <> ''))
-        AND (r.seen_updated_at IS NULL OR f.updated_at > r.seen_updated_at)
-      ORDER BY f.updated_at DESC, f.id DESC LIMIT 5`,
+  // Bell: one notification per event (Under Review / Responded) on this student's own tickets. They stay listed; read ones turn white.
+  const notes = await db.all(
+    `SELECT n.id AS nid, n.kind, n.is_read, n.created_at, f.id, f.ticket_no, f.subject
+       FROM student_notifications n
+       JOIN feedbacks f ON f.id = n.feedback_id AND f.student_account_id = n.student_id
+      WHERE n.student_id = ?
+      ORDER BY n.created_at DESC, n.id DESC LIMIT 10`,
     [me.id]
   );
-  res.locals.sdNotif = updates.map((u) => ({ id: u.id, ticket_no: u.ticket_no, subject: u.subject, text: responseView(u).label, ago: timeAgo(u.updated_at) }));
+  res.locals.sdNotif = notes.map((u) => ({
+    id: u.id, nid: u.nid, ticket_no: u.ticket_no, subject: u.subject,
+    text: u.kind === 'under_review' ? 'Under Review' : 'Responded',
+    ago: timeAgo(u.created_at), unread: !Number(u.is_read)
+  }));
   next();
 });
 
@@ -1955,14 +1969,9 @@ async function loadProfile(studentId) {
   };
 }
 
-// A bell notification was clicked: it is marked as read and no longer listed (until that ticket has a newer update).
+// A bell notification was clicked: it is marked as read (it stays listed, but turns white).
 app.post('/student/notifications/:id/read', requireStudent, async (req, res) => {
-  const fb = await db.get('SELECT id, updated_at FROM feedbacks WHERE id = ? AND student_account_id = ?', [parseInt(req.params.id, 10) || 0, res.locals.student.id]);
-  if (!fb) return res.status(404).json({ ok: false });
-  await db.run(
-    'INSERT INTO student_notif_read (student_id, feedback_id, seen_updated_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE seen_updated_at = VALUES(seen_updated_at)',
-    [res.locals.student.id, fb.id, fb.updated_at]
-  );
+  await db.run('UPDATE student_notifications SET is_read = 1 WHERE id = ? AND student_id = ?', [parseInt(req.params.id, 10) || 0, res.locals.student.id]);
   res.json({ ok: true });
 });
 
@@ -2239,264 +2248,7 @@ app.post('/admin/profile/password', async (req, res) => {
   res.json({ ok: true, message: 'Your password was changed successfully.' });
 });
 
-// =====================================================
-// ADMIN — STUDENT RECORDS MANAGEMENT
-// =====================================================
-const STUDENT_PAGE_SIZE = 25;
-
-const likeEsc = (q) => `%${q.replace(/[\\%_]/g, '\\$&')}%`;
-const yearBlock = (r) => [r.year_level, r.block].filter(Boolean).join(' \u00b7 ');
-
-// ---------- Student Records: registered students only, academic info from the Student Database ----------
-// Student Records is switched off for now (hidden from the menu). Remove this line to turn it back on.
-// Student Database is switched off for now: students register with their CSPC email + an emailed OTP instead,
-// so no official list is needed. These routes send the admin back to the dashboard.
-// To bring the page back, delete this one line (the old routes below are untouched).
-app.use(['/admin/students', '/admin/student-database'], requireAuth, (req, res) => res.redirect('/admin/dashboard'));
-
-app.use('/admin/students', requireAuth, (req, res) => res.redirect('/admin/student-database'));
-
-app.get('/admin/students', requireAuth, async (req, res) => {
-  const q = String(req.query.q || '').trim().slice(0, 100);
-  const status = ['Active', 'Inactive'].includes(req.query.status) ? req.query.status : '';
-  const dept = String(req.query.dept || '').trim().slice(0, 150);
-
-  let where = 'WHERE 1=1';
-  const params = [];
-  if (q) {
-    where += ' AND (r.full_name LIKE ? OR r.student_id LIKE ? OR r.cspc_email LIKE ? OR r.course LIKE ? OR r.department LIKE ?)';
-    const like = likeEsc(q);
-    params.push(like, like, like, like, like);
-  }
-  if (status) { where += ' AND r.status = ?'; params.push(status); }
-  if (dept) { where += ' AND r.department = ?'; params.push(dept); }
-
-  const from = 'FROM student_records r JOIN students s ON s.record_id = r.id';
-  const { c: total } = await db.get(`SELECT COUNT(*) c ${from} ${where}`, params);
-  const pages = Math.max(1, Math.ceil(total / STUDENT_PAGE_SIZE));
-  const page = Math.min(Math.max(parseInt(req.query.page, 10) || 1, 1), pages);
-
-  const records = await db.all(
-    `SELECT r.*, s.id AS account_id, s.created_at AS registered_at
-       ${from} ${where}
-      ORDER BY r.full_name ASC, r.id ASC
-      LIMIT ? OFFSET ?`,
-    [...params, STUDENT_PAGE_SIZE, (page - 1) * STUDENT_PAGE_SIZE]
-  );
-  const departments = (await db.all(
-    `SELECT DISTINCT r.department ${from} WHERE r.department IS NOT NULL AND r.department <> '' ORDER BY r.department`
-  )).map((d) => d.department);
-
-  const stats = await db.get(
-    `SELECT COUNT(*) AS total, SUM(r.status = 'Active') AS active ${from}`
-  );
-  const { c: inDb } = await db.get('SELECT COUNT(*) AS c FROM student_records');
-
-  res.render('admin/students', {
-    title: 'Student Records',
-    records, total, page, pages, departments, yearBlock,
-    pageSize: STUDENT_PAGE_SIZE,
-    filters: { q, status, dept },
-    stats: { total: Number(stats.total) || 0, active: Number(stats.active) || 0, inDb: Number(inDb) || 0 },
-    fmtDate: (d) => (d ? fmtManila(d) : '')
-  });
-});
-
-app.post('/admin/students/:id/status', requireAuth, async (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  const rec = await db.get('SELECT * FROM student_records WHERE id = ?', [id]);
-  if (!rec) { setFlash(req, 'error', 'Student record not found.'); return res.redirect('/admin/students'); }
-  const next = rec.status === 'Active' ? 'Inactive' : 'Active';
-  await db.run('UPDATE student_records SET status = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [next, id]);
-  setFlash(req, 'success', `${rec.full_name} is now ${next}.${next === 'Inactive' ? ' They can no longer register or log in.' : ''}`);
-  res.redirect('/admin/students');
-});
-
-// =====================================================
-// ADMIN — STUDENT DATABASE (official list + Excel/CSV import with preview)
-// =====================================================
-const IMPORT_DIR = path.join(__dirname, 'uploads', 'imports');
-fs.mkdirSync(IMPORT_DIR, { recursive: true });
-const importUploader = multer({
-  storage: multer.memoryStorage(),
-  limits: { files: 1, fileSize: 5 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
-    if (!/\.(xlsx|csv)$/i.test(file.originalname)) { req.badFile = true; return cb(null, false); }
-    cb(null, true);
-  }
-}).single('file');
-
-// Remove staged imports older than 1 hour.
-function sweepImports() {
-  try {
-    for (const f of fs.readdirSync(IMPORT_DIR)) {
-      const fp = path.join(IMPORT_DIR, f);
-      if (Date.now() - fs.statSync(fp).mtimeMs > 3600 * 1000) fs.unlinkSync(fp);
-    }
-  } catch (e) { /* best effort */ }
-}
-
-app.get('/admin/student-database', requireAuth, async (req, res) => {
-  const q = String(req.query.q || '').trim().slice(0, 100);
-  const reg = ['yes', 'no'].includes(req.query.reg) ? req.query.reg : '';
-  let where = 'WHERE 1=1';
-  const params = [];
-  if (q) {
-    where += ' AND (r.full_name LIKE ? OR r.student_id LIKE ? OR r.course LIKE ? OR r.department LIKE ?)';
-    const like = likeEsc(q);
-    params.push(like, like, like, like);
-  }
-  if (reg === 'yes') where += ' AND s.id IS NOT NULL';
-  if (reg === 'no') where += ' AND s.id IS NULL';
-  const from = 'FROM student_records r LEFT JOIN students s ON s.record_id = r.id';
-  const { c: total } = await db.get(`SELECT COUNT(*) c ${from} ${where}`, params);
-  const pages = Math.max(1, Math.ceil(total / STUDENT_PAGE_SIZE));
-  const page = Math.min(Math.max(parseInt(req.query.page, 10) || 1, 1), pages);
-  const records = await db.all(
-    `SELECT r.*, s.id AS account_id ${from} ${where} ORDER BY r.full_name ASC, r.id ASC LIMIT ? OFFSET ?`,
-    [...params, STUDENT_PAGE_SIZE, (page - 1) * STUDENT_PAGE_SIZE]
-  );
-  const stats = await db.get(`SELECT COUNT(*) AS total, SUM(s.id IS NOT NULL) AS registered ${from}`);
-  res.render('admin/student-database', {
-    title: 'Student Database', records, total, page, pages, pageSize: STUDENT_PAGE_SIZE, yearBlock,
-    filters: { q, reg },
-    stats: { total: Number(stats.total) || 0, registered: Number(stats.registered) || 0 }
-  });
-});
-
-app.post('/admin/student-database/import', requireAuth, (req, res, next) => {
-  importUploader(req, res, (err) => {
-    if (err) {
-      setFlash(req, 'error', err.code === 'LIMIT_FILE_SIZE' ? 'The file is too large (5 MB max).' : 'Upload failed. Please try again.');
-      return res.redirect('/admin/student-database');
-    }
-    next();
-  });
-}, async (req, res) => {
-  if (req.badFile) { setFlash(req, 'error', 'Please upload an .xlsx or .csv file.'); return res.redirect('/admin/student-database'); }
-  if (!req.file) { setFlash(req, 'error', 'Please choose a file to import.'); return res.redirect('/admin/student-database'); }
-
-  let parsed;
-  try { parsed = await parseStudentFile(req.file.buffer, req.file.originalname); }
-  catch (e) { setFlash(req, 'error', 'That file could not be read. Make sure it is a valid .xlsx or .csv file.'); return res.redirect('/admin/student-database'); }
-  if (!parsed.rows.length) {
-    setFlash(req, 'error', parsed.errors[0] ? parsed.errors[0].msg : 'No student rows were found in the file.');
-    return res.redirect('/admin/student-database');
-  }
-
-  // Compare with what is already in the database.
-  const errors = parsed.errors.slice();
-  const ids = parsed.rows.map((r) => r.student_id);
-  const existing = new Map();
-  for (let i = 0; i < ids.length; i += 500) {
-    const part = ids.slice(i, i + 500);
-    (await db.all(`SELECT r.*, s.id AS account_id FROM student_records r LEFT JOIN students s ON s.record_id = r.id WHERE r.student_id IN (?)`, [part]))
-      .forEach((r) => existing.set(r.student_id, r));
-  }
-  const emails = parsed.rows.map((r) => r.cspc_email).filter(Boolean);
-  const emailOwner = new Map();
-  for (let i = 0; i < emails.length; i += 500) {
-    (await db.all('SELECT student_id, cspc_email FROM student_records WHERE cspc_email IN (?)', [emails.slice(i, i + 500)]))
-      .forEach((r) => emailOwner.set(r.cspc_email.toLowerCase(), r.student_id));
-  }
-  const fileEmail = new Map();
-  const rows = [];
-  for (const r of parsed.rows) {
-    const owner = r.cspc_email && emailOwner.get(r.cspc_email);
-    if (r.cspc_email && ((owner && owner !== r.student_id) || (fileEmail.has(r.cspc_email) && fileEmail.get(r.cspc_email) !== r.student_id))) {
-      errors.push({ line: r.line, msg: 'This email already belongs to another Student ID.' });
-      continue;
-    }
-    if (r.cspc_email) fileEmail.set(r.cspc_email, r.student_id);
-    const old = existing.get(r.student_id);
-    let action = 'new';
-    const changed = [];
-    if (old) {
-      for (const f of ['department', 'course', 'year_level', 'block', 'academic_year']) {
-        if (r[f] && (old[f] || '') !== r[f]) changed.push(f);
-      }
-      if (!old.account_id && old.full_name !== r.full_name) changed.push('full_name');
-      if (r.cspc_email && !old.cspc_email) changed.push('cspc_email');
-      action = changed.length ? 'update' : 'same';
-    }
-    rows.push(Object.assign({}, r, { action, changed }));
-  }
-  const counts = { new: 0, update: 0, same: 0 };
-  rows.forEach((r) => { counts[r.action]++; });
-
-  sweepImports();
-  const token = crypto.randomBytes(16).toString('hex');
-  fs.writeFileSync(path.join(IMPORT_DIR, token + '.json'), JSON.stringify({ file: req.file.originalname, rows, errors, counts }));
-  req.session.importToken = token;
-  res.redirect('/admin/student-database/import/' + token);
-});
-
-function loadStaged(req, token) {
-  if (!/^[a-f0-9]{32}$/.test(String(token)) || req.session.importToken !== token) return null;
-  try { return JSON.parse(fs.readFileSync(path.join(IMPORT_DIR, token + '.json'), 'utf8')); } catch (e) { return null; }
-}
-
-app.get('/admin/student-database/import/:token', requireAuth, (req, res) => {
-  const staged = loadStaged(req, req.params.token);
-  if (!staged) { setFlash(req, 'error', 'That import preview has expired. Please upload the file again.'); return res.redirect('/admin/student-database'); }
-  res.render('admin/student-import', {
-    title: 'Student Database', token: req.params.token, staged,
-    preview: staged.rows.filter((r) => r.action !== 'same').slice(0, 100)
-  });
-});
-
-app.post('/admin/student-database/import/:token/confirm', requireAuth, async (req, res) => {
-  const staged = loadStaged(req, req.params.token);
-  if (!staged) { setFlash(req, 'error', 'That import preview has expired. Please upload the file again.'); return res.redirect('/admin/student-database'); }
-  const conn = await db.pool.getConnection();
-  let added = 0, updated = 0;
-  try {
-    await conn.beginTransaction();
-    for (const r of staged.rows) {
-      if (r.action === 'new') {
-        await conn.query(
-          `INSERT INTO student_records (full_name, student_id, cspc_email, department, course, year_level, block, academic_year, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Active')`,
-          [r.full_name, r.student_id, r.cspc_email || null, r.department || null, r.course || null, r.year_level || null, r.block || null, r.academic_year || null]
-        );
-        added++;
-      } else if (r.action === 'update') {
-        // Blank cells in the file never erase existing data; names only change before the student registers.
-        await conn.query(
-          `UPDATE student_records r LEFT JOIN students s ON s.record_id = r.id SET
-             r.department = COALESCE(NULLIF(?, ''), r.department),
-             r.course = COALESCE(NULLIF(?, ''), r.course),
-             r.year_level = COALESCE(NULLIF(?, ''), r.year_level),
-             r.block = COALESCE(NULLIF(?, ''), r.block),
-             r.academic_year = COALESCE(NULLIF(?, ''), r.academic_year),
-             r.cspc_email = COALESCE(r.cspc_email, NULLIF(?, '')),
-             r.full_name = IF(s.id IS NULL, ?, r.full_name),
-             r.updated_at = UTC_TIMESTAMP()
-           WHERE r.student_id = ?`,
-          [r.department, r.course, r.year_level, r.block, r.academic_year, r.cspc_email, r.full_name, r.student_id]
-        );
-        updated++;
-      }
-    }
-    await conn.commit();
-  } catch (e) {
-    await conn.rollback();
-    console.error('Student import failed:', e.message);
-    setFlash(req, 'error', 'The import failed and nothing was saved. Please check the file and try again.');
-    return res.redirect('/admin/student-database');
-  } finally { conn.release(); }
-  try { fs.unlinkSync(path.join(IMPORT_DIR, req.params.token + '.json')); } catch (e) { /* ignore */ }
-  delete req.session.importToken;
-  setFlash(req, 'success', `Import complete: ${added} added, ${updated} updated, ${staged.counts.same} unchanged.`);
-  res.redirect('/admin/student-database');
-});
-
-app.post('/admin/student-database/import/:token/cancel', requireAuth, (req, res) => {
-  if (loadStaged(req, req.params.token)) { try { fs.unlinkSync(path.join(IMPORT_DIR, req.params.token + '.json')); } catch (e) { /* ignore */ } }
-  delete req.session.importToken;
-  res.redirect('/admin/student-database');
-});
+// (Student Records / Student Database removed: students register with their CSPC email + an emailed OTP.)
 
 // =====================================================
 // 404

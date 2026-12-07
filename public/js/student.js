@@ -60,7 +60,7 @@
   function initFlash() {
     clearTimeout(flashTimer);
     var box = document.getElementById('flashMessage');
-    if (box) flashTimer = setTimeout(function () { box.hidden = true; }, 6000);
+    if (box) flashTimer = setTimeout(function () { box.hidden = true; }, 5000);
   }
   window.CSPCStudent = { initFlash: initFlash };
   initFlash();

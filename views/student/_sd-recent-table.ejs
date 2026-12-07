@@ -22,7 +22,7 @@
           <td data-label="Category"><%= r.category %></td>
           <td data-label="Type"><%= r.feedback_type %></td>
           <td data-label="Date Submitted"><%= r.dateLong %></td>
-          <td data-label="Status"><%- include('../partials/status-badge', { status: r.status }) %></td>
+          <td data-label="Status"><%- include('../partials/status-badge', { status: r.status, underReview: true }) %></td>
         </tr>
       <% }) %>
       <tr class="sd-empty-row" id="sdEmptyRow" <%- rows.length ? 'hidden' : '' %>>

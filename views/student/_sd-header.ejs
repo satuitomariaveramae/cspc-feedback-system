@@ -4,6 +4,7 @@
   const _avatarUrl = student.avatar_url || '';
   const _act = (typeof sdActive !== 'undefined') ? sdActive : '';
   const _notif = (typeof sdNotif !== 'undefined' && sdNotif) ? sdNotif : [];
+  const _unread = _notif.filter(function (n) { return n.unread; }).length;
 %>
 <header class="sd-header">
   <div class="sd-container sd-header-inner">
@@ -25,7 +26,7 @@
       <div class="sd-notif" id="sdNotif">
         <button type="button" class="sd-icon-btn" id="sdBell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
           <%- sdIcon('bell', 20) %>
-          <% if (_notif.length) { %><span class="sd-badge" id="sdBadge"><%= _notif.length %></span><% } %>
+          <% if (_unread) { %><span class="sd-badge" id="sdBadge"><%= _unread %></span><% } %>
         </button>
         <div class="sd-notif-panel" id="sdNotifPanel" hidden>
           <div class="sd-notif-head">Updates on your tickets</div>
@@ -34,7 +35,7 @@
           <% } else { %>
             <ul>
               <% _notif.forEach(function (n) { %>
-                <li><a href="/student/track?ticket=<%= n.id %>" data-notif="<%= n.id %>">
+                <li class="<%= n.unread ? 'is-unread' : 'is-read' %>"><a href="/student/track?ticket=<%= n.id %>" data-notif="<%= n.nid %>">
                   <span class="sd-notif-top"><b><%= n.ticket_no %></b><em><%= n.text %></em></span>
                   <span class="sd-notif-sub"><%= n.subject %></span>
                   <span class="sd-notif-time"><%= n.ago %></span>
@@ -77,7 +78,8 @@
           var btn = document.getElementById('sdProfileBtn'), menu = document.getElementById('sdProfileMenu');
           if (!btn || !menu) return;
           function set(open) { menu.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-          btn.addEventListener('click', function (e) { e.stopPropagation(); set(menu.hidden); });
+          btn.addEventListener('click', function (e) { e.stopPropagation(); var willOpen = menu.hidden; if (willOpen) document.dispatchEvent(new CustomEvent('sd:menu-open', { detail: 'profile' })); set(willOpen); });
+          document.addEventListener('sd:menu-open', function (e) { if (e.detail !== 'profile') set(false); });
           document.addEventListener('click', function (e) { if (!menu.contains(e.target)) set(false); });
           var modal = document.getElementById('sdLogoutModal'), openBtn = document.getElementById('sdLogoutOpen'), cancel = document.getElementById('sdLogoutCancel');
           function showModal(show) { modal.hidden = !show; if (show) cancel.focus(); else openBtn.focus(); }

@@ -175,8 +175,7 @@
     var box = document.createElement('div');
     box.className = 'flash flash-' + type + ' glass'; box.id = 'flashMessage';
     var span = document.createElement('span'); span.textContent = text;
-    var x = document.createElement('button'); x.type = 'button'; x.className = 'flash-close'; x.setAttribute('aria-label', 'Dismiss'); x.innerHTML = '&times;';
-    box.appendChild(span); box.appendChild(x);
+    box.appendChild(span);
     form.parentNode.insertBefore(box, form);
     return box;
   }

@@ -11,7 +11,7 @@
         <section class="dash-card dash-detail">
           <div class="dash-detail-top">
             <h2 class="dash-ticket"><%= fb.ticket_no %></h2>
-            <span class="dash-badge <%= statusClass(fb.status) %>"><span class="b-dot"></span><%= fb.status === 'In Review' ? 'In Progress' : fb.status %></span>
+            <span class="dash-badge <%= statusClass(fb.status) %>"><span class="b-dot"></span><%= fb.status === 'In Review' ? 'Under Review' : fb.status %></span>
           </div>
 
           <h1 class="dash-detail-subject"><%= fb.subject %></h1>
@@ -107,7 +107,6 @@
               <p class="adm-prog-note">The student confirmed this response, so the ticket is closed. No further changes can be made.</p>
             <% } else { %>
               <button type="submit" class="dash-btn-blue dash-btn-block"><%= st === 'Resolved' ? 'Update Response' : 'Send Response' %></button>
-              <p class="adm-prog-note">The status updates by itself: it becomes <b>In Progress</b> when you open a ticket and <b>Resolved</b> when you send your response. It is <b>Closed</b> once the student confirms they received it and are okay with it.</p>
             <% } %>
           </form>
         </section>

@@ -86,8 +86,8 @@
       matchMsg.className = 'lg-match ' + (ok ? 'is-ok' : 'is-bad');
       matchMsg.textContent = ok ? 'Passwords match' : 'Passwords do not match';
     }
-    $('password').addEventListener('input', function () { updateMeter(); updateMatch(); });
-    $('confirm_password').addEventListener('input', updateMatch);
+    $('password').addEventListener('input', function () { updateMeter(); updateMatch(); if ($('confirm_password').value) hide('confirm_password'); });
+    $('confirm_password').addEventListener('input', function () { hide('confirm_password'); updateMatch(); });
     updateMeter(); updateMatch();
     $('terms_accepted').addEventListener('change', function () { hide('terms'); saveDraft(); });
 
