@@ -24,7 +24,16 @@
           bell.setAttribute('aria-expanded', open ? 'true' : 'false');
         };
         bell.addEventListener('click', function (e) { e.stopPropagation(); setOpen(panel.hidden); });
-        panel.addEventListener('click', function (e) { e.stopPropagation(); });
+        panel.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var a = e.target.closest && e.target.closest('a[data-notif]');
+          if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+          e.preventDefault();
+          var li = a.closest('li'); if (li) { li.classList.remove('is-unread'); li.classList.add('is-read'); }
+          var done = false, once = function () { if (!done) { done = true; window.location.href = a.getAttribute('href'); } };
+          setTimeout(once, 1500);
+          fetch('/admin/notifications/' + encodeURIComponent(a.getAttribute('data-notif')) + '/read', { method: 'POST', credentials: 'same-origin' }).then(once, once);
+        });
         document.addEventListener('click', function () { setOpen(false); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setOpen(false); bell.focus(); } });
       }

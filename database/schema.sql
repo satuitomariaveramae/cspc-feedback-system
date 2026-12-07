@@ -130,6 +130,14 @@ CREATE TABLE IF NOT EXISTS student_notif_read (
   PRIMARY KEY (student_id, feedback_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Admin bell notifications an administrator has already opened (one row per admin + ticket).
+CREATE TABLE IF NOT EXISTS admin_notif_read (
+  admin_id INT UNSIGNED NOT NULL,
+  feedback_id INT UNSIGNED NOT NULL,
+  read_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (admin_id, feedback_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- One bell notification per event the student should hear about (ticket became Under Review / office responded).
 CREATE TABLE IF NOT EXISTS student_notifications (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,

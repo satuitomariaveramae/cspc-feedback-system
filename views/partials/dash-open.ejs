@@ -100,8 +100,8 @@
             <% } else { %>
               <ul class="dash-notif-list">
                 <% _n.items.forEach(function (it) { %>
-                  <li>
-                    <a href="/admin/feedbacks/<%= it.id %>">
+                  <li class="<%= it.read ? 'is-read' : 'is-unread' %>">
+                    <a href="/admin/feedbacks/<%= it.id %>" data-notif="<%= it.id %>">
                       <span class="dash-notif-line">
                         <span class="dash-notif-ticket"><%= it.ticket_no %></span>
                         <span class="dash-notif-tag<%= it.type === 'Complaint' ? ' is-complaint' : '' %>"><%= it.type %></span>

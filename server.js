@@ -147,9 +147,14 @@ const requireAuth = wrap(async function requireAuth(req, res, next) {
   if (req.session.admin) {
     // Bell notifications: pending count + 5 newest pending tickets
     const { c: count } = await db.get(`SELECT COUNT(*) c FROM feedbacks WHERE status = 'Pending'`);
+    // Tickets this admin already opened stay listed (white); the rest are unread (light gray).
     const items = (await db
-      .all(`SELECT id, ticket_no, subject, feedback_type, created_at FROM feedbacks WHERE status = 'Pending' ORDER BY created_at DESC, id DESC LIMIT 5`))
-      .map(r => ({ id: r.id, ticket_no: r.ticket_no, subject: r.subject, type: r.feedback_type, ago: timeAgo(r.created_at) }));
+      .all(`SELECT f.id, f.ticket_no, f.subject, f.feedback_type, f.created_at, (r.feedback_id IS NOT NULL) AS is_read
+              FROM feedbacks f
+              LEFT JOIN admin_notif_read r ON r.feedback_id = f.id AND r.admin_id = ?
+             WHERE f.status = 'Pending' OR r.feedback_id IS NOT NULL
+             ORDER BY f.created_at DESC, f.id DESC LIMIT 5`, [req.session.admin.id]))
+      .map(r => ({ id: r.id, ticket_no: r.ticket_no, subject: r.subject, type: r.feedback_type, ago: timeAgo(r.created_at), read: !!Number(r.is_read) }));
     res.locals.notif = { count, items };
     // Top-bar avatar / name (Admin Profile). Never blocks a page if it fails.
     try { res.locals.adminNav = adminNavInfo(await db.get('SELECT display_name, avatar_file, profile_updated_at FROM admins WHERE id = ?', [req.session.admin.id])); }
@@ -967,12 +972,22 @@ app.get('/admin/feedbacks', requireAuth, async (req, res) => {
 // ADMIN FEEDBACK DETAIL / UPDATE
 // =====================================================
 
+// A bell notification was clicked: remember it as read for this admin.
+app.post('/admin/notifications/:id/read', requireAuth, async (req, res) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  if (id) await db.run('INSERT IGNORE INTO admin_notif_read (admin_id, feedback_id) VALUES (?, ?)', [req.session.admin.id, id]);
+  res.json({ ok: true });
+});
+
 app.get('/admin/feedbacks/:id', requireAuth, async (req, res) => {
   let fb = await db.get('SELECT * FROM feedbacks WHERE id = ?', [req.params.id]);
   if (!fb) {
     setFlash(req, 'error', 'Feedback entry not found.');
     return res.redirect('/admin/feedbacks');
   }
+  // Bell: opening the ticket marks its notification as read for this admin.
+  try { await db.run('INSERT IGNORE INTO admin_notif_read (admin_id, feedback_id) VALUES (?, ?)', [req.session.admin.id, fb.id]); }
+  catch (e) { console.warn('admin_notif_read failed:', e.message); }
   // Automatic status: the moment an administrator opens a Pending ticket it becomes "In Review".
   if (fb.status === 'Pending') {
     await db.run(`UPDATE feedbacks SET status = 'In Review', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'Pending'`, [fb.id]);
