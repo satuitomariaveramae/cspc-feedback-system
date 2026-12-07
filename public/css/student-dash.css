@@ -695,7 +695,7 @@ body.sd-form-page .wrap { max-width: var(--sd-max); padding-left: var(--sd-gutte
 .sd-tabs { padding: 3px; border-radius: 10px; }
 .sd-tabs button, .sd-tabs a { height: 28px; font-size: 12px; border-radius: 8px; }
 .sd-recent .sd-tabs button { padding: 0 14px; }
-.sd-rs .rs-c-ticket  { width: 200px; }
+.sd-rs .rs-c-ticket  { width: 250px; }
 .sd-rs .rs-c-subject { width: 26%; }
 .sd-rs .rs-c-cat     { width: 20%; }
 .sd-rs .rs-c-type    { width: 12%; }
@@ -714,7 +714,7 @@ body.sd-form-page .wrap { max-width: var(--sd-max); padding-left: var(--sd-gutte
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
   :root { --sd-gutter: 20px; }
-  .sd-rs .rs-c-ticket { width: 190px; }
+  .sd-rs .rs-c-ticket { width: 235px; }
   .sd-rs .rs-c-date { width: 124px; }
   .sd-rs .rs-c-status { width: 100px; }
 }
