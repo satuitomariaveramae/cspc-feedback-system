@@ -85,7 +85,7 @@
       }
       ul.innerHTML = items.map(function (n) {
         return '<li class="' + (n.unread ? 'is-unread' : 'is-read') + '"><a href="/student/track?ticket=' + encodeURIComponent(n.id) + '" data-notif="' + esc(n.nid) + '">' +
-          '<span class="sd-notif-top"><b>' + esc(n.ticket_no) + '</b><em>' + esc(n.text) + '</em></span>' +
+          '<span class="sd-notif-top"><b>' + esc(n.ticket_no) + '</b></span>' +
           '<span class="sd-notif-sub">' + esc(n.message) + '</span>' +
           '<span class="sd-notif-time">' + esc(n.when) + ' &middot; ' + esc(n.ago) + '</span></a></li>';
       }).join('');
