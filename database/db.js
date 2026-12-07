@@ -80,6 +80,16 @@ async function initDb() {
     console.log('Migrated: feedbacks.student_account_id added');
   }
 
+  // Attachments are kept in the database so they survive redeploys on hosts with a temporary disk.
+  const hasBlob = await get(
+    `SELECT COUNT(*) AS c FROM information_schema.columns
+      WHERE table_schema = DATABASE() AND table_name = 'feedback_attachments' AND column_name = 'file_data'`
+  );
+  if (hasBlob.c === 0) {
+    await run('ALTER TABLE feedback_attachments ADD COLUMN file_data LONGBLOB NULL');
+    console.log('Migrated: feedback_attachments.file_data added');
+  }
+
   // Student password recovery (verification code + reset link) columns, added
   // after the students table first shipped.
   const hasReset = await get(

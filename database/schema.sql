@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS students (
   UNIQUE KEY uq_students_email (cspc_email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Files sent with a feedback entry (stored on disk under /uploads, never in /public).
+-- Files sent with a feedback entry (the bytes live in file_data; /uploads is only a temporary landing folder).
 CREATE TABLE IF NOT EXISTS feedback_attachments (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   feedback_id INT UNSIGNED NOT NULL,
@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS feedback_attachments (
   stored_name VARCHAR(100) NOT NULL,
   mime_type VARCHAR(120) NULL,
   size_bytes INT UNSIGNED NOT NULL DEFAULT 0,
+  file_data LONGBLOB NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_attach_stored (stored_name),

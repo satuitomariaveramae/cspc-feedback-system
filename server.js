@@ -268,6 +268,25 @@ const uploader = multer({
   }
 }).array('attachments', MAX_UPLOAD_FILES);
 
+// Send an attachment from the database (falls back to the old disk copy for files saved before this change).
+function sendAttachment(req, res, a) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  const inlineOk = INLINE_EXT.test(a.stored_name);
+  const disk = path.join(UPLOAD_DIR, path.basename(a.stored_name));
+  if (a.file_data && a.file_data.length) {
+    const mime = (inlineOk && a.mime_type) ? a.mime_type : 'application/octet-stream';
+    const dispo = (req.query.download === '1' || !inlineOk) ? 'attachment' : 'inline';
+    res.setHeader('Content-Type', mime);
+    res.setHeader('Content-Length', a.file_data.length);
+    res.setHeader('Content-Disposition', dispo + "; filename*=UTF-8''" + encodeURIComponent(a.original_name));
+    return res.end(a.file_data);
+  }
+  if (!fs.existsSync(disk)) return res.status(404).send('File not found.');
+  if (req.query.download === '1' || !inlineOk) return res.download(disk, a.original_name);
+  res.setHeader('Content-Disposition', 'inline; filename="' + encodeURIComponent(a.original_name) + '"');
+  return res.sendFile(disk);
+}
+
 // Confirm the real file contents match the extension (a renamed .exe is not a PNG).
 function sniffOk(filePath, name) {
   try {
@@ -410,10 +429,13 @@ app.post('/submit', (req, res, next) => requireStudent(req, res, next), handleUp
 
     const saved = await db.get('SELECT * FROM feedbacks WHERE ticket_no = ?', [ticket_no]);
     for (const f of (req.files || [])) {
+      // Keep the file itself in the database; the disk copy is only a temporary landing spot.
+      const bytes = fs.readFileSync(f.path);
       await db.run(
-        'INSERT INTO feedback_attachments (feedback_id, original_name, stored_name, mime_type, size_bytes) VALUES (?, ?, ?, ?, ?)',
-        [saved.id, f.originalname.slice(0, 255), f.filename, (f.mimetype || '').slice(0, 120), f.size]
+        'INSERT INTO feedback_attachments (feedback_id, original_name, stored_name, mime_type, size_bytes, file_data) VALUES (?, ?, ?, ?, ?, ?)',
+        [saved.id, f.originalname.slice(0, 255), f.filename, (f.mimetype || '').slice(0, 120), f.size, bytes]
       );
+      fs.unlink(f.path, () => {});
     }
 
     // Send emails in the background so a mail problem never blocks the form.
@@ -966,13 +988,7 @@ app.get('/admin/feedbacks/:id', requireAuth, async (req, res) => {
 app.get('/admin/attachments/:id', requireAuth, async (req, res) => {
   const a = await db.get('SELECT * FROM feedback_attachments WHERE id = ?', [req.params.id]);
   if (!a) return res.status(404).send('File not found.');
-  const file = path.join(UPLOAD_DIR, path.basename(a.stored_name));
-  if (!fs.existsSync(file)) return res.status(404).send('File not found.');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  const inlineOk = INLINE_EXT.test(a.stored_name);
-  if (req.query.download === '1' || !inlineOk) return res.download(file, a.original_name);
-  res.setHeader('Content-Disposition', 'inline; filename="' + encodeURIComponent(a.original_name) + '"');
-  res.sendFile(file);
+  return sendAttachment(req, res, a);
 });
 
 // Sending the response is what resolves a ticket: the status is never picked by hand.
@@ -1819,13 +1835,7 @@ app.get('/student/attachments/:id', requireStudent, async (req, res) => {
       WHERE a.id = ? AND f.student_account_id = ?`, [parseInt(req.params.id, 10) || 0, res.locals.student.id]
   );
   if (!a) return res.status(404).send('File not found.');
-  const file = path.join(UPLOAD_DIR, path.basename(a.stored_name));
-  if (!fs.existsSync(file)) return res.status(404).send('File not found.');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  const inlineOk = INLINE_EXT.test(a.stored_name);
-  if (req.query.download === '1' || !inlineOk) return res.download(file, a.original_name);
-  res.setHeader('Content-Disposition', 'inline; filename="' + encodeURIComponent(a.original_name) + '"');
-  res.sendFile(file); // supports Range requests, so videos can seek
+  return sendAttachment(req, res, a);
 });
 
 // Confirmation page shown right after a feedback is saved.
