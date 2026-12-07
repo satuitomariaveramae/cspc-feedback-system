@@ -54,6 +54,43 @@
       setTimeout(once, 1500);
       fetch('/student/notifications/' + encodeURIComponent(a.getAttribute('data-notif')) + '/read', { method: 'POST', credentials: 'same-origin' }).then(once, once);
     });
+    // Automatic updates: poll the student's own notifications and redraw the list + badge when something changes.
+    var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var lastSig = null;
+    var render = function (items) {
+      var sig = JSON.stringify(items.map(function (n) { return [n.nid, n.unread ? 1 : 0, n.ago]; }));
+      if (sig === lastSig) return;
+      lastSig = sig;
+      var unread = items.filter(function (n) { return n.unread; }).length;
+      var badge = $('#sdBadge');
+      if (unread > 0) {
+        if (!badge) { badge = document.createElement('span'); badge.className = 'sd-badge'; badge.id = 'sdBadge'; bell.appendChild(badge); }
+        badge.textContent = unread;
+      } else if (badge) badge.remove();
+      var ul = panel.querySelector('ul'), empty = panel.querySelector('.sd-notif-empty');
+      if (!items.length) return;
+      if (!ul) {
+        ul = document.createElement('ul');
+        var head = panel.querySelector('.sd-notif-head');
+        head.parentNode.insertBefore(ul, empty || head.nextSibling);
+        if (empty) empty.remove();
+      }
+      ul.innerHTML = items.map(function (n) {
+        return '<li class="' + (n.unread ? 'is-unread' : 'is-read') + '"><a href="/student/track?ticket=' + encodeURIComponent(n.id) + '" data-notif="' + esc(n.nid) + '">' +
+          '<span class="sd-notif-top"><b>' + esc(n.ticket_no) + '</b><em>' + esc(n.text) + '</em></span>' +
+          '<span class="sd-notif-sub">' + esc(n.message) + '</span>' +
+          '<span class="sd-notif-time">' + esc(n.when) + ' &middot; ' + esc(n.ago) + '</span></a></li>';
+      }).join('');
+    };
+    var poll = function () {
+      if (document.hidden) return;
+      fetch('/student/notifications.json', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && d.items) render(d.items); })
+        .catch(function () {});
+    };
+    setInterval(poll, 8000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
     window.addEventListener('pageshow', function (ev) { if (ev.persisted) window.location.reload(); });   // Back button: show the fresh bell
     document.addEventListener('click', function (e) { if (!panel.contains(e.target)) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });

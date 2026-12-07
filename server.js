@@ -139,8 +139,33 @@ function adminNavInfo(row) {
 async function notifyStudent(feedbackId, studentId, kind) {
   if (!studentId) return;
   try {
+    // No duplicates for one admin action (double-click / resubmitted form): skip an identical notification made in the last 15 seconds.
+    const dup = await db.get(
+      `SELECT id FROM student_notifications
+        WHERE student_id = ? AND feedback_id = ? AND kind = ? AND created_at >= (NOW() - INTERVAL 15 SECOND) LIMIT 1`,
+      [studentId, feedbackId, kind]);
+    if (dup) return;
     await db.run('INSERT INTO student_notifications (student_id, feedback_id, kind) VALUES (?, ?, ?)', [studentId, feedbackId, kind]);
   } catch (e) { console.warn('notifyStudent failed:', e.message); }
+}
+
+// Student-facing title + message for each kind of update.
+function notifWording(kind, subject) {
+  const s = subject ? ` \u201c${subject}\u201d` : '';
+  switch (kind) {
+    case 'under_review': return { title: 'Under Review', message: `Your feedback${s} is now being reviewed.` };
+    case 'resolved': return { title: 'Admin Responded', message: `The admin has responded to your feedback${s}. It has been marked as resolved.` };
+    case 'closed': return { title: 'Closed', message: `Your feedback${s} has been closed.` };
+    case 'pending': return { title: 'Pending', message: `Your feedback${s} is pending.` };
+    default: return { title: 'Update', message: `There is an update on your feedback${s}.` };
+  }
+}
+
+// "Dec 8, 2026, 3:45 PM" (Philippine time) from a UTC DATETIME string
+function notifDateTime(sqlDate) {
+  const t = Date.parse(String(sqlDate).replace(' ', 'T') + 'Z');
+  if (isNaN(t)) return '';
+  return new Date(t).toLocaleString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
 const requireAuth = wrap(async function requireAuth(req, res, next) {
@@ -990,9 +1015,9 @@ app.get('/admin/feedbacks/:id', requireAuth, async (req, res) => {
   catch (e) { console.warn('admin_notif_read failed:', e.message); }
   // Automatic status: the moment an administrator opens a Pending ticket it becomes "In Review".
   if (fb.status === 'Pending') {
-    await db.run(`UPDATE feedbacks SET status = 'In Review', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'Pending'`, [fb.id]);
+    const moved = await db.run(`UPDATE feedbacks SET status = 'In Review', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'Pending'`, [fb.id]);
     fb = await db.get('SELECT * FROM feedbacks WHERE id = ?', [fb.id]);
-    await notifyStudent(fb.id, fb.student_account_id, 'under_review');
+    if (moved && moved.affectedRows > 0) await notifyStudent(fb.id, fb.student_account_id, 'under_review');
   }
   const { c: pendingCount } = await db.get(`SELECT COUNT(*) c FROM feedbacks WHERE status = 'Pending'`);
   const attachments = await attachmentsFor(fb.id, '/admin/attachments/');
@@ -1013,7 +1038,7 @@ app.get('/admin/attachments/:id', requireAuth, async (req, res) => {
 app.post('/admin/feedbacks/:id/respond', requireAuth, async (req, res) => {
   const back = () => res.redirect(`/admin/feedbacks/${req.params.id}`);
   const note = String(req.body.admin_notes || '').trim();
-  const fb = await db.get('SELECT id, status FROM feedbacks WHERE id = ?', [req.params.id]);
+  const fb = await db.get('SELECT id, status, student_account_id FROM feedbacks WHERE id = ?', [req.params.id]);
   if (!fb) {
     setFlash(req, 'error', 'Feedback entry not found.');
     return res.redirect('/admin/feedbacks');
@@ -1594,7 +1619,9 @@ const requireStudent = wrap(async function requireStudent(req, res, next) {
   );
   res.locals.sdNotif = notes.map((u) => ({
     id: u.id, nid: u.nid, ticket_no: u.ticket_no, subject: u.subject,
-    text: u.kind === 'under_review' ? 'Under Review' : 'Responded',
+    text: notifWording(u.kind, u.subject).title,
+    message: notifWording(u.kind, u.subject).message,
+    when: notifDateTime(u.created_at),
     ago: timeAgo(u.created_at), unread: !Number(u.is_read)
   }));
   next();
@@ -1878,6 +1905,7 @@ app.post('/student/track/:id/confirm', requireStudent, async (req, res) => {
     [next, id, me.id]
   );
   const done = r && r.affectedRows > 0 ? (action === 'close' ? 'closed' : 'reopened') : '';
+  if (done === 'closed') await notifyStudent(id, me.id, 'closed');
   res.redirect('/student/track?ticket=' + id + (done ? '&notice=' + done : ''));
 });
 
@@ -1993,6 +2021,12 @@ async function loadProfile(studentId) {
     section: r.section || ''
   };
 }
+
+// The student's own bell notifications as JSON (the header polls this so new updates appear without a refresh).
+app.get('/student/notifications.json', requireStudent, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ items: res.locals.sdNotif || [] });
+});
 
 // A bell notification was clicked: it is marked as read (it stays listed, but turns white).
 app.post('/student/notifications/:id/read', requireStudent, async (req, res) => {

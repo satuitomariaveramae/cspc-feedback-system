@@ -74,7 +74,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
 .sd-notif-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
 .sd-notif-top b { color: var(--sd-blue); font-weight: 700; }
 .sd-notif-top em { font-style: normal; font-weight: 600; color: var(--sd-soft); font-size: 11px; }
-.sd-notif-sub { font-size: 12px; color: var(--sd-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-notif-sub { font-size: 12px; color: var(--sd-text); line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .sd-notif-time { font-size: 10.5px; color: var(--sd-muted); }
 .sd-notif-empty { padding: 22px 16px; text-align: center; font-size: 12px; color: var(--sd-muted); }
 .sd-notif-foot { display: block; text-align: center; padding: 11px; font-size: 12px; font-weight: 600; color: var(--sd-blue); }

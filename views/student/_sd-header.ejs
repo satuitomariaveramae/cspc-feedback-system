@@ -37,8 +37,8 @@
               <% _notif.forEach(function (n) { %>
                 <li class="<%= n.unread ? 'is-unread' : 'is-read' %>"><a href="/student/track?ticket=<%= n.id %>" data-notif="<%= n.nid %>">
                   <span class="sd-notif-top"><b><%= n.ticket_no %></b><em><%= n.text %></em></span>
-                  <span class="sd-notif-sub"><%= n.subject %></span>
-                  <span class="sd-notif-time"><%= n.ago %></span>
+                  <span class="sd-notif-sub"><%= n.message %></span>
+                  <span class="sd-notif-time"><%= n.when %> &middot; <%= n.ago %></span>
                 </a></li>
               <% }) %>
             </ul>
