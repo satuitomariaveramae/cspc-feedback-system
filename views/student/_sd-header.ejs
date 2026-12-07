@@ -29,7 +29,10 @@
           <% if (_unread) { %><span class="sd-badge" id="sdBadge"><%= _unread %></span><% } %>
         </button>
         <div class="sd-notif-panel" id="sdNotifPanel" hidden>
-          <div class="sd-notif-head">Updates on your tickets</div>
+          <div class="sd-notif-head">
+            <strong>Notifications</strong>
+            <span id="sdNotifCount"<%= _unread > 0 ? '' : ' hidden' %>><%= _unread %> unread</span>
+          </div>
           <% if (_notif.length === 0) { %>
             <div class="sd-notif-empty">You're all caught up.</div>
           <% } else { %>

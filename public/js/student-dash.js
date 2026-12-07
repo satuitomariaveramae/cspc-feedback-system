@@ -49,7 +49,7 @@
       var li = a.closest('li'), was = !!(li && li.classList.contains('is-unread'));
       if (li) { li.classList.remove('is-unread'); li.classList.add('is-read'); }
       var badge = $('#sdBadge');
-      if (badge && was) { var left = (parseInt(badge.textContent, 10) || 1) - 1; if (left > 0) badge.textContent = left; else badge.remove(); }
+      if (badge && was) { var left = (parseInt(badge.textContent, 10) || 1) - 1; if (left > 0) badge.textContent = left; else badge.remove(); setCount(Math.max(0, left)); }
       var go = function () { window.location.href = a.getAttribute('href'); }, done = false;
       var once = function () { if (!done) { done = true; go(); } };
       setTimeout(once, 1500);
@@ -57,6 +57,12 @@
     });
     // Automatic updates: poll the student's own notifications and redraw the list + badge when something changes.
     var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var setCount = function (n) {
+      var pill = $('#sdNotifCount');
+      if (!pill) return;
+      pill.hidden = !(n > 0);
+      pill.textContent = n + ' unread';
+    };
     var lastSig = null;
     var render = function (items, total) {
       var unread = typeof total === 'number' ? total : items.filter(function (n) { return n.unread; }).length;
@@ -68,6 +74,7 @@
         if (!badge) { badge = document.createElement('span'); badge.className = 'sd-badge'; badge.id = 'sdBadge'; bell.appendChild(badge); }
         badge.textContent = unread;
       } else if (badge) badge.remove();
+      setCount(unread);
       var ul = panel.querySelector('ul'), empty = panel.querySelector('.sd-notif-empty');
       if (!items.length) return;
       if (!ul) {
