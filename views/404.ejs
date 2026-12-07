@@ -1,18 +1,30 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="lp-html">
 <head>
-  <%- include('partials/head') %>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Page not found' %> | CSPC Feedback &amp; Suggestion System</title>
+  <link rel="icon" href="/images/cspc-logo.png">
+  <link rel="stylesheet" href="/vendor/fonts/jakarta/index.css">
+  <link rel="stylesheet" href="/vendor/fonts/instrument-serif/latin-400-italic.css">
+  <link rel="stylesheet" href="/css/landing.css">
 </head>
-<body class="page-public">
-  <div class="bg-decor"></div>
-  <%- include('partials/header') %>
-  <main class="container container-narrow">
-    <section class="form-card glass" style="text-align:center;">
-      <h1>404</h1>
-      <p>The page you're looking for doesn't exist.</p>
-      <a href="/" class="btn-primary">Back to Home</a>
-    </section>
+<body class="lp lp-404-page">
+  <main class="lp-404">
+    <div class="lp-hero-bg" aria-hidden="true"></div>
+    <div class="lp-404-inner">
+      <p class="lp-eyebrow">Error 404</p>
+      <div class="lp-404-code" aria-hidden="true">404</div>
+      <h1>We can&rsquo;t find <em>that page</em>.</h1>
+      <p class="lp-lead">The link you followed may be broken, or the page may have been moved or removed. If you typed the address yourself, please check it for typing mistakes.</p>
+      <% if (typeof reqPath !== 'undefined' && reqPath) { %>
+        <p class="lp-404-path"><span>Requested address</span><code><%= reqPath %></code></p>
+      <% } %>
+      <div class="lp-actions">
+        <a href="/" class="lp-btn lp-btn-solid lp-btn-lg">Back to Home</a>
+        <a href="/help" class="lp-btn lp-btn-outline lp-btn-lg">Help Center</a>
+      </div>
+    </div>
   </main>
-  <%- include('partials/footer') %>
 </body>
 </html>

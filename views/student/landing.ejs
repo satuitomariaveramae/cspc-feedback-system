@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" class="lp-html">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | CSPC Feedback &amp; Suggestion System</title>
+  <meta name="description" content="A secure, student-centered platform for sharing feedback and ideas that improve campus life at Camarines Sur Polytechnic Colleges.">
+  <link rel="icon" href="/images/cspc-logo.png">
+  <link rel="stylesheet" href="/vendor/fonts/jakarta/index.css">
+  <link rel="stylesheet" href="/vendor/fonts/instrument-serif/latin-400-italic.css">
+  <link rel="stylesheet" href="/css/landing.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body class="lp">
+  <a class="lp-skip" href="#main">Skip to content</a>
+
+  <!-- ============ NAV ============ -->
+  <header class="lp-nav-wrap">
+    <div class="lp-nav">
+      <a href="/" class="lp-brand" aria-label="CSPC Feedback &amp; Suggestion System, home">
+        <img src="/images/cspc-logo-sm.png" alt="" width="36" height="36">
+        <span><strong>CSPC</strong><small>Feedback &amp; Suggestion System</small></span>
+      </a>
+
+      <nav class="lp-links" id="lpMenu" aria-label="Main">
+        <div class="lp-links-center">
+          <a href="#home" class="is-active">Home</a>
+          <a href="#about">About</a>
+          <a href="#how">How It Works</a>
+          <a href="#contact">Contact</a>
+        </div>
+        <div class="lp-links-cta">
+          <a href="/student/login" class="lp-btn lp-btn-ghost">Login</a>
+          <a href="/student/register" class="lp-btn lp-btn-solid">Register</a>
+        </div>
+      </nav>
+
+      <button class="lp-burger" id="lpBurger" type="button" aria-expanded="false" aria-controls="lpMenu" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============ HERO ============ -->
+    <section class="lp-hero" id="home">
+      <div class="lp-hero-bg" aria-hidden="true"></div>
+      <div class="lp-wrap lp-hero-grid">
+        <div class="lp-hero-copy">
+          <p class="lp-eyebrow" data-hero>Student voice platform at CSPC</p>
+          <h1 data-hero>Every Voice Has the <em>Power</em> to Make a Difference.</h1>
+          <p class="lp-lead" data-hero>Your thoughts, concerns, and ideas deserve to be heard. Share your perspective through the CSPC Feedback &amp; Suggestion System and help shape a better campus experience.</p>
+          <div class="lp-actions" data-hero>
+            <a href="/student/submit" class="lp-btn lp-btn-solid lp-btn-lg">Share Your Feedback <span class="lp-btn-ico"><%- icon('arrow-right', 14) %></span></a>
+            <a href="#how" class="lp-btn lp-btn-outline lp-btn-lg">Explore How It Works</a>
+          </div>
+          <p class="lp-quote" data-hero>&ldquo;A better campus begins with meaningful conversations.&rdquo;</p>
+        </div>
+
+        <div class="lp-hero-art" aria-hidden="true">
+          <div class="lp-disc"></div>
+          <span class="lp-orbit lp-orbit-1"></span><span class="lp-orbit lp-orbit-2"></span>
+          <span class="lp-dot lp-d1"></span><span class="lp-dot lp-d2"></span><span class="lp-dot lp-d3"></span>
+
+          <div class="lp-tile-back"></div>
+          <div class="lp-tile lp-tile-main lp-float" style="--d:0s"><%- ph('chat-circle-text', 64) %></div>
+          <span class="lp-badge lp-b-check"><%- ph('check', 14) %></span>
+          <div class="lp-tile lp-tile-sm lp-tile-dark lp-t0 lp-float" style="--d:-1.5s"><%- ph('chart-bar', 22) %></div>
+          <div class="lp-tile lp-tile-sm lp-t1 lp-float" style="--d:-1.2s"><%- ph('lightbulb', 22) %></div>
+          <div class="lp-tile lp-tile-sm lp-t2 lp-float" style="--d:-2.4s"><%- ph('paper-plane-tilt', 22) %></div>
+          <div class="lp-tile lp-tile-sm lp-t3 lp-float" style="--d:-3.1s"><%- ph('file-text', 22) %></div>
+          <span class="lp-badge lp-b-doc"><%- ph('check', 12) %></span>
+          <div class="lp-tile lp-tile-sm lp-tile-dark lp-t4 lp-float" style="--d:-0.6s"><%- ph('shield-check', 22) %></div>
+          <span class="lp-badge lp-b-lock"><%- ph('lock-simple', 12) %></span>
+          <div class="lp-tile lp-tile-sm lp-t5 lp-float" style="--d:-2s"><%- ph('arrows-clockwise', 20) %></div>
+
+          <div class="lp-ringwrap">
+            <svg class="lp-ring" viewBox="0 0 120 120">
+              <defs><path id="lpCircle" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs>
+              <text><textPath href="#lpCircle" textLength="268" lengthAdjust="spacing">LISTEN • SHARE • IMPROVE •</textPath></text>
+            </svg>
+            <span class="lp-ring-ico"><%- ph('chats-circle', 18) %></span>
+          </div>
+
+          <div class="lp-card lp-ticket lp-float" style="--d:-1.8s">
+            <div class="lp-ticket-top">
+              <span class="lp-ticket-ico"><%- ph('ticket', 18) %></span>
+              <span><small>Ticket #CS-2048</small><strong>In Review</strong></span>
+              <span class="lp-live">Live</span>
+            </div>
+            <div class="lp-progress"><i></i><i></i><i class="is-now"></i><i class="is-off"></i></div>
+            <div class="lp-progress-labels"><span>Sent</span><span>Received</span><span class="is-now">Review</span><span>Done</span></div>
+          </div>
+
+          <div class="lp-card lp-toast lp-float" style="--d:-2.7s">
+            <span class="lp-toast-ico lp-has-dot"><%- ph('bell-ringing', 18) %></span>
+            <span><strong>Suggestion reviewed</strong><small>Student Affairs replied &middot; 2m</small></span>
+          </div>
+
+          <div class="lp-card lp-chip-card lp-float" style="--d:-0.9s">
+            <span class="lp-avatars"><i><%- ph('graduation-cap', 13) %></i><i><%- ph('chat-circle-dots', 13) %></i><i><%- ph('users-three', 13) %></i></span>
+            <span><strong>Student community</strong><small>Voices shaping campus</small></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="lp-about" id="about">
+      <div class="lp-wrap lp-about-grid">
+        <div class="lp-about-art" aria-hidden="true" data-reveal>
+          <div class="lp-about-panel">
+            <span class="lp-orbit lp-orbit-a"></span>
+            <div class="lp-core"><div class="lp-core-back"></div><div class="lp-tile lp-tile-glass"><%- ph('chat-text', 52) %></div></div>
+            <span class="lp-tag">Student feedback</span>
+          </div>
+          <div class="lp-tile lp-tile-sm lp-a1 lp-float" style="--d:-1s"><%- ph('chats-circle', 22) %></div>
+          <div class="lp-tile lp-tile-sm lp-tile-dark lp-a2 lp-float" style="--d:-2s"><%- ph('shield-check', 24) %></div>
+          <div class="lp-tile lp-tile-sm lp-a3 lp-float" style="--d:-0.5s"><%- ph('lightbulb', 26) %></div>
+          <div class="lp-tile lp-tile-sm lp-a4 lp-float" style="--d:-1.6s"><%- ph('paper-plane-tilt', 24) %></div>
+          <div class="lp-tile lp-tile-sm lp-a5 lp-float" style="--d:-2.8s"><%- ph('magnifying-glass-plus', 20) %></div>
+          <div class="lp-tile lp-tile-sm lp-tile-blue lp-a6 lp-float" style="--d:-0.9s"><%- ph('clipboard-text', 28) %></div>
+          <div class="lp-card lp-note lp-n1 lp-float" style="--d:-0.4s">
+            <span class="lp-toast-ico lp-has-dot"><%- ph('bell-ringing', 16) %></span>
+            <span><strong>New idea shared</strong><small>Campus Life &middot; just now</small></span>
+          </div>
+          <div class="lp-card lp-note lp-n2 lp-float" style="--d:-2s">
+            <div class="lp-note-top"><span class="lp-tile-blue lp-mini"><%- ph('clipboard-text', 14) %></span><strong>Feedback reviewed</strong></div>
+            <i class="lp-line"></i><i class="lp-line lp-line-s"></i>
+            <small class="lp-secure"><%- ph('lock-simple', 11) %> Securely recorded</small>
+          </div>
+        </div>
+
+        <div class="lp-about-copy" data-reveal>
+          <p class="lp-eyebrow">About the platform</p>
+          <h2>More Than Feedback. <em>A Better Campus.</em></h2>
+          <p>Every suggestion, concern, and shared experience provides an opportunity to improve our college community. This platform makes it easier for students to communicate their thoughts through a more organized and accessible feedback process.</p>
+          <ul class="lp-pills">
+            <li><%- ph('graduation-cap', 20) %> Student-first</li>
+            <li><%- ph('buildings', 20) %> Campus-wide</li>
+            <li><%- ph('lock-key', 20) %> Trusted &amp; secure</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HOW IT WORKS ============ -->
+    <section class="lp-how" id="how">
+      <div class="lp-wrap lp-how-grid">
+        <header class="lp-sec-head lp-how-head" data-reveal>
+          <p class="lp-eyebrow lp-eyebrow-light">How it works</p>
+          <h2>Your Voice. <em>Three Simple Steps.</em></h2>
+          <p class="lp-how-lead">From a first idea to a visible result, every student has a place in the conversation.</p>
+          <ul class="lp-how-icons" aria-hidden="true">
+            <li><%- ph('users-three', 22) %></li><li><%- ph('chat-circle-dots', 22) %></li><li><%- ph('megaphone-simple', 22) %></li><li><%- ph('hand-heart', 22) %></li>
+          </ul>
+        </header>
+
+        <ol class="lp-steps">
+          <li class="lp-step" data-reveal>
+            <span class="lp-step-node"><span class="lp-step-ico"><%- ph('chat-circle-text', 28) %></span><b class="lp-step-num">1</b></span>
+            <div class="lp-step-body"><h3>Share Your Thoughts</h3><p>Submit your feedback, suggestions, or concerns through the platform.</p></div>
+          </li>
+          <li class="lp-step" data-reveal>
+            <span class="lp-step-node"><span class="lp-step-ico"><%- ph('ticket', 28) %></span><b class="lp-step-num">2</b></span>
+            <div class="lp-step-body"><h3>Follow Your Submission</h3><p>Receive a unique tracking ticket that allows you to monitor your feedback status.</p></div>
+          </li>
+          <li class="lp-step" data-reveal>
+            <span class="lp-step-node"><span class="lp-step-ico"><%- ph('bell-ringing', 28) %></span><b class="lp-step-num">3</b></span>
+            <div class="lp-step-body"><h3>Stay Informed</h3><p>Follow updates as your feedback is reviewed and processed.</p></div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ FEATURES ============ -->
+    <section class="lp-features" id="features">
+      <div class="lp-wrap">
+        <header class="lp-sec-head lp-sec-head-split" data-reveal>
+          <h2>Designed to Make <em>Every Voice</em> Count.</h2>
+          <p>Four thoughtful tools that turn student ideas into campus action.</p>
+        </header>
+
+        <div class="lp-bento">
+          <article class="lp-feat lp-feat-blue" data-reveal>
+            <span class="lp-feat-ico"><%- ph('paper-plane-tilt', 24) %></span>
+            <h3>Easy Feedback Submission</h3>
+            <p>A clear, guided form lets you share ideas and concerns in minutes.</p>
+            <%- ph('paper-plane-tilt', 130, 'lp-feat-watermark') %>
+          </article>
+
+          <article class="lp-feat lp-feat-white" data-reveal>
+            <span class="lp-feat-ico lp-feat-ico-soft"><%- ph('folder-open', 24) %></span>
+            <h3>Organized Feedback Categories</h3>
+            <p>Academics, facilities, services and more, routed to the right office.</p>
+            <ul class="lp-chips">
+              <% (CATEGORIES || []).slice(0, 6).forEach(function (c) { %><li><%= c %></li><% }) %>
+            </ul>
+          </article>
+
+          <article class="lp-feat lp-feat-dark" data-reveal>
+            <span class="lp-feat-ico"><%- ph('magnifying-glass-plus', 24) %></span>
+            <h3>Transparent Status Tracking</h3>
+            <p>Follow every step from submitted to resolved with your ticket.</p>
+            <ol class="lp-track">
+              <li class="is-done">Pending</li>
+              <li class="is-now">In Review</li>
+              <li>Resolved</li>
+              <li>Closed</li>
+            </ol>
+          </article>
+
+          <article class="lp-feat lp-feat-glass" data-reveal>
+            <span class="lp-feat-ico lp-feat-ico-navy lp-has-lock"><%- ph('shield-check', 24) %><i><%- ph('lock-simple', 11) %></i></span>
+            <h3>Secure Student Access</h3>
+            <p>Verified student login keeps every submission trusted.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ QUOTE ============ -->
+    <section class="lp-quote-band">
+      <div class="lp-wrap lp-quote-grid">
+        <div data-reveal>
+          <ul class="lp-voice-tiles" aria-hidden="true">
+            <li><%- ph('megaphone-simple', 22) %></li><li class="is-main"><%- ph('chat-circle-dots', 26) %></li><li class="is-white"><%- ph('users-three', 22) %></li>
+          </ul>
+          <h2>Small Voices. <em>Meaningful Changes.</em></h2>
+        </div>
+        <div data-reveal>
+          <p class="lp-qmark" aria-hidden="true">&ldquo;</p>
+          <p class="lp-qtext">Creating a better learning environment starts with listening. Through organized feedback and meaningful communication, students can contribute ideas that help improve campus experiences.</p>
+          <ul class="lp-voice-list">
+            <li><span><%- ph('chat-circle-dots', 20) %></span>Opinions heard</li>
+            <li><span><%- ph('lightbulb', 20) %></span>Suggestions shared</li>
+            <li><span><%- ph('handshake', 20) %></span>Collaboration</li>
+            <li><span><%- ph('chart-line-up', 20) %></span>Campus improved</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CTA ============ -->
+    <section class="lp-cta-sec">
+      <div class="lp-wrap">
+        <div class="lp-cta" data-reveal>
+          <h2>Your Perspective Matters. <em>Let It Be Heard.</em></h2>
+          <p>Have something to share? Take the first step toward making a difference in your campus community.</p>
+          <a href="/student/submit" class="lp-btn lp-btn-white lp-btn-lg">Submit Your Feedback <span class="lp-btn-ico lp-btn-ico-blue"><%- icon('arrow-right', 14) %></span></a>
+          <small><%- ph('lock-key', 14) %> Student login required</small>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="lp-footer" id="contact">
+    <div class="lp-wrap lp-footer-grid">
+      <div class="lp-footer-brand">
+        <a href="/" class="lp-brand lp-brand-light">
+          <img src="/images/cspc-logo-sm.png" alt="" width="36" height="36">
+          <span><strong>CSPC Feedback &amp; Suggestion System</strong></span>
+        </a>
+        <p>A secure, student-centered platform for sharing feedback and ideas that improve campus life.</p>
+      </div>
+      <nav aria-label="Footer">
+        <h3>Navigate</h3>
+        <a href="#home">Home</a>
+        <a href="#about">About</a>
+        <a href="#how">How It Works</a>
+        <a href="/student/login">Login</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <div>
+        <h3>Contact</h3>
+        <p class="lp-contact-row"><%- ph('map-pin', 18) %><span><%= SUPPORT.location %></span></p>
+        <% if (SUPPORT.email) { %><p class="lp-contact-row"><%- ph('envelope-simple', 18) %><a href="mailto:<%= SUPPORT.email %>"><%= SUPPORT.email %></a></p><% } %>
+        <p class="lp-contact-row"><%- ph('phone', 18) %><span><%= SUPPORT.phone %></span></p>
+      </div>
+    </div>
+    <div class="lp-wrap lp-footer-base">
+      <span>&copy; <%= new Date().getFullYear() %> Camarines Sur Polytechnic Colleges. All rights reserved.</span>
+      <span><a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a> &middot; <a href="/help">Help Center</a></span>
+    </div>
+  </footer>
+
+  <script src="/vendor/motion.js" defer></script>
+  <script src="/js/landing.js" defer></script>
+</body>
+</html>

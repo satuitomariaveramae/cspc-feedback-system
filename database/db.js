@@ -93,18 +93,7 @@ async function initDb() {
     console.log('Migrated: students password-reset columns added');
   }
 
-  // My Profile page: school-verified academic details live on the official record
-  // (read-only for students); the student-editable contact number lives on the account.
-  const hasCourse = await get(
-    `SELECT COUNT(*) AS c FROM information_schema.columns
-      WHERE table_schema = DATABASE() AND table_name = 'student_records' AND column_name = 'course'`
-  );
-  if (hasCourse.c === 0) {
-    await run('ALTER TABLE student_records ADD COLUMN course VARCHAR(150) NULL');
-    await run('ALTER TABLE student_records ADD COLUMN year_level VARCHAR(30) NULL');
-    await run('ALTER TABLE student_records ADD COLUMN section VARCHAR(30) NULL');
-    console.log('Migrated: student_records course / year_level / section added');
-  }
+  // My Profile page: the student-editable contact number lives on the account.
   const hasContact = await get(
     `SELECT COUNT(*) AS c FROM information_schema.columns
       WHERE table_schema = DATABASE() AND table_name = 'students' AND column_name = 'contact_number'`
@@ -121,7 +110,12 @@ async function initDb() {
     first_name: 'VARCHAR(80) NULL',
     middle_name: 'VARCHAR(80) NULL',
     last_name: 'VARCHAR(80) NULL',
-    avatar_file: 'VARCHAR(100) NULL'
+    avatar_file: 'VARCHAR(100) NULL',
+    // Academic details are chosen by the student in Edit Profile (the admin record keeps only name / ID / email).
+    college: 'VARCHAR(150) NULL',
+    course: 'VARCHAR(150) NULL',
+    year_level: 'VARCHAR(30) NULL',
+    section: 'VARCHAR(30) NULL'
   };
   for (const [col, def] of Object.entries(profileCols)) {
     const has = await get(
@@ -135,21 +129,114 @@ async function initDb() {
     }
   }
 
+  // One-time, best-effort carry-over for databases that still have the old admin-side columns:
+  // copy a matching program / year / section onto students that have not set their own yet.
+  try {
+    const legacy = await get(
+      `SELECT COUNT(*) AS c FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'student_records' AND column_name = 'course'`
+    );
+    if (Number(legacy.c) > 0) {
+      const { programByName } = require('../lib/programs');
+      const hasYear = Number((await get(`SELECT COUNT(*) AS c FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'student_records' AND column_name = 'year_level'`)).c) > 0;
+      const hasSec = Number((await get(`SELECT COUNT(*) AS c FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'student_records' AND column_name = 'section'`)).c) > 0;
+      const rows = await all(
+        `SELECT s.id, r.course${hasYear ? ', r.year_level' : ''}${hasSec ? ', r.section' : ''}
+           FROM students s JOIN student_records r ON r.id = s.record_id
+          WHERE s.course IS NULL AND r.course IS NOT NULL`
+      );
+      for (const r of rows) {
+        const hit = programByName(r.course);
+        if (!hit) continue;
+        await run('UPDATE students SET college = ?, course = ?, year_level = COALESCE(year_level, ?), section = COALESCE(section, ?) WHERE id = ? AND course IS NULL',
+          [hit.college.name, hit.program.name, (r.year_level || null), (r.section || null), r.id]);
+      }
+    }
+  } catch (e) { console.warn('Profile academic carry-over skipped:', e.message); }
+
+  // Student Database: academic info comes from the school's official list (admin import).
+  // The CSPC email becomes optional (school lists usually don't have it; it is saved at registration).
+  const recCols = {
+    department: 'VARCHAR(150) NULL', course: 'VARCHAR(150) NULL', year_level: 'VARCHAR(30) NULL',
+    block: 'VARCHAR(30) NULL', academic_year: 'VARCHAR(20) NULL'
+  };
+  let recColsAdded = false;
+  for (const [col, def] of Object.entries(recCols)) {
+    const has = await get(
+      `SELECT COUNT(*) AS c FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'student_records' AND column_name = ?`, [col]);
+    if (Number(has.c) === 0) {
+      await run(`ALTER TABLE student_records ADD COLUMN ${col} ${def}`);
+      recColsAdded = true;
+      console.log('Migrated: student_records.' + col + ' added');
+    }
+  }
+  const emailCol = await get(
+    `SELECT is_nullable AS n FROM information_schema.columns
+      WHERE table_schema = DATABASE() AND table_name = 'student_records' AND column_name = 'cspc_email'`);
+  if (emailCol && emailCol.n === 'NO') {
+    await run('ALTER TABLE student_records MODIFY cspc_email VARCHAR(255) NULL');
+    console.log('Migrated: student_records.cspc_email is now optional');
+  }
+  if (recColsAdded) {
+    // Existing registered students: carry what they already chose in Profile over to their record once.
+    await run(
+      `UPDATE student_records r JOIN students s ON s.record_id = r.id
+          SET r.department = s.college, r.course = s.course, r.year_level = s.year_level, r.block = s.section
+        WHERE r.department IS NULL AND r.course IS NULL`);
+  }
+
+  // Registration no longer depends on the Student Database (CSPC email + OTP instead):
+  // older databases have students.record_id NOT NULL with a foreign key, so relax it.
+  try {
+    const fk = await get(
+      `SELECT COUNT(*) AS c FROM information_schema.table_constraints
+        WHERE table_schema = DATABASE() AND table_name = 'students'
+          AND constraint_name = 'fk_students_record' AND constraint_type = 'FOREIGN KEY'`
+    );
+    if (Number(fk.c) > 0) {
+      await run('ALTER TABLE students DROP FOREIGN KEY fk_students_record');
+      console.log('Migrated: students.fk_students_record dropped');
+    }
+    const rid = await get(
+      `SELECT is_nullable AS n FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'students' AND column_name = 'record_id'`
+    );
+    if (rid && rid.n === 'NO') {
+      await run('ALTER TABLE students MODIFY record_id INT UNSIGNED NULL');
+      console.log('Migrated: students.record_id is now optional');
+    }
+  } catch (e) { console.warn('students.record_id migration skipped:', e.message); }
+
   // Initial sample student record (only when the table is first created, so a
   // record the admin later deletes is not silently re-added on restart).
   if (studentRecordsIsNew) {
     await run(
-      'INSERT IGNORE INTO student_records (full_name, student_id, cspc_email, status, course, year_level, section) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      ['Maria Vera Mae O. Satuito', '2412860', 'marsatuito@my.cspc.edu.ph', 'Active', 'BS Information Technology', '3rd Year', 'D']
+      'INSERT IGNORE INTO student_records (full_name, student_id, cspc_email, status) VALUES (?, ?, ?, ?)',
+      ['Maria Vera Mae O. Satuito', '2412860', 'marsatuito@my.cspc.edu.ph', 'Active']
     );
     console.log('Seeded sample student record: 2412860');
   }
 
-  // Vera (2412860): BS Information Technology, 3rd Year, Section D. Only fills blanks or the earlier placeholder.
-  await run(
-    `UPDATE student_records SET course = 'BS Information Technology', year_level = '3rd Year', section = 'D'
-      WHERE student_id = '2412860' AND (section IS NULL OR section = 'IT 3A')`
-  );
+  // Admin Profile page: profile picture + display name live on the admin account (added after the admins table first shipped).
+  const adminProfileCols = {
+    display_name: 'VARCHAR(60) NULL',
+    avatar_file: 'VARCHAR(100) NULL',
+    profile_updated_at: 'DATETIME NULL'
+  };
+  for (const [col, def] of Object.entries(adminProfileCols)) {
+    const has = await get(
+      `SELECT COUNT(*) AS c FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'admins' AND column_name = ?`,
+      [col]
+    );
+    if (Number(has.c) === 0) {
+      await run(`ALTER TABLE admins ADD COLUMN ${col} ${def}`);
+      console.log('Migrated: admins.' + col + ' added');
+    }
+  }
 
   const { c } = await get('SELECT COUNT(*) AS c FROM admins');
   if (c === 0) {

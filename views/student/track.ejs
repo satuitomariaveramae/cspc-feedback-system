@@ -58,6 +58,10 @@
           <span class="tk-stat-top"><span class="tk-stat-label">Resolved</span><span class="tk-stat-ico"><%- sdIcon('check-circle', 18) %></span></span>
           <strong><%= counts.resolved %></strong>
         </a>
+        <a class="tk-stat tk-stat-closed<%= tab === 'closed' ? ' is-active' : '' %>" href="<%= link({ status: 'closed' }) %>">
+          <span class="tk-stat-top"><span class="tk-stat-label">Closed</span><span class="tk-stat-ico"><%- sdIcon('check', 18) %></span></span>
+          <strong><%= counts.closed %></strong>
+        </a>
       </section>
 
       <section class="tk-grid">
@@ -72,6 +76,7 @@
             <a href="<%= link({ status: 'pending' }) %>" role="tab" class="<%= tab === 'pending' ? 'active' : '' %>" aria-selected="<%= tab === 'pending' %>">Pending</a>
             <a href="<%= link({ status: 'investigating' }) %>" role="tab" class="<%= tab === 'investigating' ? 'active' : '' %>" aria-selected="<%= tab === 'investigating' %>">Under Review</a>
             <a href="<%= link({ status: 'resolved' }) %>" role="tab" class="<%= tab === 'resolved' ? 'active' : '' %>" aria-selected="<%= tab === 'resolved' %>">Resolved</a>
+            <a href="<%= link({ status: 'closed' }) %>" role="tab" class="<%= tab === 'closed' ? 'active' : '' %>" aria-selected="<%= tab === 'closed' %>">Closed</a>
           </div>
 
           <% if (list.length === 0) { %>
@@ -128,7 +133,7 @@
                     <span class="tk-dot"><% if (st.state === 'done') { %><%- sdIcon('check', 16) %><% } else { %><%= i + 1 %><% } %></span>
                     <strong><%= st.label %></strong>
                     <small class="<%= st.state === 'current' ? 'is-now' : '' %>"><%= st.when %></small>
-                    <em><%= st.desc %></em>
+                    <% if (st.state !== 'done') { %><em><%= st.desc %></em><% } %>
                   </li>
                 <% }) %>
               </ol>
@@ -186,7 +191,6 @@
             <!-- Administrator Response -->
             <section class="tk-card tk-resp">
               <div class="tk-resp-head">
-                <span class="tk-resp-ico"><%- sdIcon('user-shield', 22) %></span>
                 <div>
                   <div class="tk-resp-title">
                     <h2>Administrator Response</h2>
@@ -227,6 +231,23 @@
                     <p>Thank you for your patience. The department hasn't posted a reply yet. We'll show their update here as soon as they respond.</p>
                   </div>
                 </div>
+              <% } %>
+
+              <% var _notice = (typeof notice !== 'undefined') ? notice : ''; %>
+              <% if (_notice === 'reopened') { %>
+                <p class="tk-confirm-note tk-confirm-note-warn">Thanks for letting us know. Your ticket is back under review and the department will take another look.</p>
+              <% } %>
+              <% if (sel.status === 'Resolved') { %>
+                <form class="tk-confirm" action="/student/track/<%= sel.id %>/confirm" method="POST">
+                  <strong>Did you receive the response, and are you okay with it?</strong>
+                  <p>Your ticket stays open until you confirm. Once you do, it will be closed.</p>
+                  <div class="tk-confirm-actions">
+                    <button type="submit" name="action" value="close" class="tk-confirm-yes">Yes, close my ticket</button>
+                    <button type="submit" name="action" value="reopen" class="tk-confirm-no">Not resolved yet</button>
+                  </div>
+                </form>
+              <% } else if (sel.status === 'Closed') { %>
+                <p class="tk-confirm-note tk-confirm-note-ok">You confirmed this response, so this ticket is closed. Thank you for your feedback!</p>
               <% } %>
             </section>
           <% } %>

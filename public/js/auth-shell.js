@@ -165,7 +165,7 @@
     form.setAttribute('data-submitting', on ? '1' : '');
     if (!on) form.removeAttribute('data-submitting');
     btn.disabled = on;
-    if (on) { btn.setAttribute('aria-busy', 'true'); btn.textContent = form.id === 'studentRegForm' ? 'Registering\u2026' : 'Logging in\u2026'; }
+    if (on) { btn.setAttribute('aria-busy', 'true'); btn.textContent = form.id === 'studentRegForm' ? 'Sending code\u2026' : 'Logging in\u2026'; }
     else { btn.removeAttribute('aria-busy'); btn.textContent = btn.getAttribute('data-label'); }
   }
 

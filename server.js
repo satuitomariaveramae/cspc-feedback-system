@@ -12,7 +12,10 @@ const fs = require('fs');
 const multer = require('multer');
 
 const { db, initDb, generateTicketNo } = require('./database/db');
-const { sendPasswordResetEmail, sendStudentPasswordResetEmail, sendNewFeedbackEmail, sendConfirmationEmail } = require('./database/mailer');
+const programs = require('./lib/programs');
+const { namesMatch } = require('./lib/names');
+const { parseStudentFile } = require('./lib/import-parse');
+const { sendPasswordResetEmail, sendStudentPasswordResetEmail, sendStudentSignupCodeEmail, sendNewFeedbackEmail, sendConfirmationEmail } = require('./database/mailer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -125,6 +128,13 @@ function setFlash(req, type, text, field) {
   req.session.flash = { type, text, field: field || null };
 }
 
+function adminNavInfo(row) {
+  return {
+    name: (row && row.display_name) || 'Admin',
+    avatarUrl: row && row.avatar_file ? '/admin/avatar?v=' + String(row.profile_updated_at || '1').replace(/\D/g, '') : ''
+  };
+}
+
 const requireAuth = wrap(async function requireAuth(req, res, next) {
   if (req.session.admin) {
     // Bell notifications: pending count + 5 newest pending tickets
@@ -133,6 +143,9 @@ const requireAuth = wrap(async function requireAuth(req, res, next) {
       .all(`SELECT id, ticket_no, subject, feedback_type, created_at FROM feedbacks WHERE status = 'Pending' ORDER BY created_at DESC, id DESC LIMIT 5`))
       .map(r => ({ id: r.id, ticket_no: r.ticket_no, subject: r.subject, type: r.feedback_type, ago: timeAgo(r.created_at) }));
     res.locals.notif = { count, items };
+    // Top-bar avatar / name (Admin Profile). Never blocks a page if it fails.
+    try { res.locals.adminNav = adminNavInfo(await db.get('SELECT display_name, avatar_file, profile_updated_at FROM admins WHERE id = ?', [req.session.admin.id])); }
+    catch (e) { res.locals.adminNav = adminNavInfo(null); }
     return next();
   }
   setFlash(req, 'error', 'Please log in to access the admin panel.');
@@ -925,10 +938,15 @@ app.get('/admin/feedbacks', requireAuth, async (req, res) => {
 // =====================================================
 
 app.get('/admin/feedbacks/:id', requireAuth, async (req, res) => {
-  const fb = await db.get('SELECT * FROM feedbacks WHERE id = ?', [req.params.id]);
+  let fb = await db.get('SELECT * FROM feedbacks WHERE id = ?', [req.params.id]);
   if (!fb) {
     setFlash(req, 'error', 'Feedback entry not found.');
     return res.redirect('/admin/feedbacks');
+  }
+  // Automatic status: the moment an administrator opens a Pending ticket it becomes "In Review".
+  if (fb.status === 'Pending') {
+    await db.run(`UPDATE feedbacks SET status = 'In Review', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'Pending'`, [fb.id]);
+    fb = await db.get('SELECT * FROM feedbacks WHERE id = ?', [fb.id]);
   }
   const { c: pendingCount } = await db.get(`SELECT COUNT(*) c FROM feedbacks WHERE status = 'Pending'`);
   const attachments = await attachmentsFor(fb.id, '/admin/attachments/');
@@ -948,27 +966,38 @@ app.get('/admin/attachments/:id', requireAuth, async (req, res) => {
   res.sendFile(file);
 });
 
-app.post('/admin/feedbacks/:id/status', requireAuth, async (req, res) => {
-  const { status, admin_notes } = req.body;
-  if (!STATUSES.includes(status)) {
-    setFlash(req, 'error', 'Please choose a valid status.');
-    return res.redirect(`/admin/feedbacks/${req.params.id}`);
-  }
-  if (String(admin_notes || '').length > 2000) {
-    setFlash(req, 'error', 'The response is too long (2000 characters max).');
-    return res.redirect(`/admin/feedbacks/${req.params.id}`);
-  }
-  const r = await db.run(
-    `UPDATE feedbacks SET status = ?, admin_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-    [status, String(admin_notes || '').trim() || null, req.params.id]
-  );
-  if (r && r.affectedRows === 0) {
+// Sending the response is what resolves a ticket: the status is never picked by hand.
+//   Pending -> In Review  (automatic, when an administrator opens the ticket)
+//   In Review -> Resolved (automatic, when the response is sent)
+//   Resolved -> Closed    (automatic, when the STUDENT confirms the response: POST /student/track/:id/confirm)
+app.post('/admin/feedbacks/:id/respond', requireAuth, async (req, res) => {
+  const back = () => res.redirect(`/admin/feedbacks/${req.params.id}`);
+  const note = String(req.body.admin_notes || '').trim();
+  const fb = await db.get('SELECT id, status FROM feedbacks WHERE id = ?', [req.params.id]);
+  if (!fb) {
     setFlash(req, 'error', 'Feedback entry not found.');
     return res.redirect('/admin/feedbacks');
   }
-  setFlash(req, 'success', 'Changes saved. The student can now see the updated status and response.');
-  res.redirect(`/admin/feedbacks/${req.params.id}`);
+  if (fb.status === 'Closed') {
+    setFlash(req, 'error', 'This ticket is already closed and can no longer be changed.');
+    return back();
+  }
+  if (!note) {
+    setFlash(req, 'error', 'Please write a response to the student before sending.');
+    return back();
+  }
+  if (note.length > 2000) {
+    setFlash(req, 'error', 'The response is too long (2000 characters max).');
+    return back();
+  }
+  await db.run(
+    `UPDATE feedbacks SET status = 'Resolved', admin_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+    [note, fb.id]
+  );
+  setFlash(req, 'success', 'Response sent. The ticket is now marked Resolved and the student can see your reply.');
+  back();
 });
+
 
 // =====================================================
 // STUDENT RECORDS — shared helpers
@@ -982,24 +1011,6 @@ const STUDENT_ID_RE = /^[A-Za-z0-9-]{3,20}$/;
 const normName = (v) => String(v || '').normalize('NFC').replace(/\s+/g, ' ').trim();
 const normSid = (v) => String(v || '').trim();
 const normEmail = (v) => String(v || '').trim().toLowerCase();
-
-// Validates the three identity fields. Returns { values, error, field }.
-function validateIdentity(body) {
-  const values = {
-    full_name: normName(body.full_name),
-    student_id: normSid(body.student_id),
-    cspc_email: normEmail(body.cspc_email)
-  };
-  if (!values.full_name) return { values, error: 'Please enter the Full Name.', field: 'full_name' };
-  if (values.full_name.length > 150) return { values, error: 'Full Name is too long (150 characters max).', field: 'full_name' };
-  if (!values.student_id) return { values, error: 'Please enter the Student ID.', field: 'student_id' };
-  if (!STUDENT_ID_RE.test(values.student_id)) return { values, error: 'Student ID may only contain letters, numbers and hyphens (3-20 characters).', field: 'student_id' };
-  if (!values.cspc_email) return { values, error: 'Please enter the CSPC Email.', field: 'cspc_email' };
-  if (values.cspc_email.length > 255 || !CSPC_EMAIL_RE.test(values.cspc_email)) {
-    return { values, error: 'CSPC Email must be a valid @my.cspc.edu.ph address.', field: 'cspc_email' };
-  }
-  return { values, error: null, field: null };
-}
 
 const isDupKey = (e) => e && (e.code === 'ER_DUP_ENTRY' || e.errno === 1062);
 
@@ -1045,12 +1056,7 @@ app.post('/student/login', async (req, res) => {
     return res.redirect('/student/login');
   }
 
-  const stu = await db.get(
-    `SELECT s.*, r.status AS record_status
-       FROM students s JOIN student_records r ON r.id = s.record_id
-      WHERE s.cspc_email = ?`,
-    [email]
-  );
+  const stu = await db.get('SELECT * FROM students WHERE cspc_email = ?', [email]);
   const ok = bcrypt.compareSync(password, stu ? stu.password_hash : DUMMY_HASH);
 
   if (!stu || !ok) {
@@ -1061,11 +1067,6 @@ app.post('/student/login', async (req, res) => {
     setFlash(req, 'error', msg, 'password');
     return res.redirect('/student/login');
   }
-  if (stu.record_status !== 'Active') {
-    setFlash(req, 'error', 'Your student record is currently inactive. Please contact the Office of Student Affairs and Services.', 'password');
-    return res.redirect('/student/login');
-  }
-
   loginAttempts.delete(key);
   await db.run('UPDATE students SET last_login_at = UTC_TIMESTAMP() WHERE id = ?', [stu.id]);
   delete req.session.old;
@@ -1098,7 +1099,7 @@ app.post('/student/register', async (req, res) => {
   if (!STUDENT_ID_RE.test(v.student_id)) return back('error', 'Student ID may only contain letters, numbers and hyphens (3-20 characters).', 'student_id');
   if (!v.cspc_email) return back('error', 'Please enter your email address.', 'cspc_email');
   if (v.cspc_email.length > 255 || !LOGIN_EMAIL_FORMAT_RE.test(v.cspc_email)) return back('error', 'Please enter a valid email address.', 'cspc_email');
-  if (!CSPC_EMAIL_RE.test(v.cspc_email)) return back('error', 'Please use your CSPC email address (@my.cspc.edu.ph).', 'cspc_email');
+  if (!CSPC_EMAIL_RE.test(v.cspc_email)) return back('error', 'Please use your official CSPC email address.', 'cspc_email');
   if (!password) return back('error', 'Please enter your password.', 'password');
   if (password.length < 8) return back('error', 'Password must be at least 8 characters.', 'password');
   if (password.length > 72) return back('error', 'Password is too long (72 characters max).', 'password');
@@ -1110,49 +1111,157 @@ app.post('/student/register', async (req, res) => {
   if (password !== req.body.confirm_password) return back('error', 'Passwords do not match.', 'confirm_password');
   if (req.body.terms_accepted !== 'on') return back('error', 'You must agree to the Terms and Conditions to register.', 'terms');
 
-  // Throttle repeated failed matches from one device (stops guessing at records).
-  const key = 'register|' + req.ip;
-  const lockMs = loginLockLeftMs(key);
-  if (lockMs > 0) {
-    const mins = Math.ceil(lockMs / 60000);
-    return back('error', `Too many failed registration attempts. Please try again in ${mins} minute${mins === 1 ? '' : 's'}.`);
-  }
+  // No Student Database any more: a valid CSPC email is enough, and the student proves they own it
+  // with a 6-digit code sent to that address. The account is only created after the code is entered.
+  const taken = await db.get('SELECT id FROM students WHERE student_id = ? OR cspc_email = ?', [v.student_id, v.cspc_email]);
+  if (taken) return back('error', SIGNUP_DUP_MSG);
 
-  // 1) Validate against the admin's official Student Records — EXACT match on all three.
-  const rec = await db.get('SELECT * FROM student_records WHERE student_id = ?', [v.student_id]);
-  const exact = rec &&
-    rec.student_id === v.student_id &&
-    rec.full_name === v.full_name &&
-    rec.cspc_email.toLowerCase() === v.cspc_email; // emails are not case-sensitive
-  if (!exact) {
-    recordLoginFailure(key);
-    return back('error',
-      'Registration failed. The Full Name, Student ID, and CSPC Email you entered do not exactly match any official student record. ' +
-      'Please check your details and try again, or contact the Office of Student Affairs and Services.');
+  const pending = await db.get('SELECT created_at FROM student_signup_otps WHERE cspc_email = ?', [v.cspc_email]);
+  if (pending) {
+    const wait = signupWaitS(pending.created_at);
+    if (wait > 0) return back('error', `A code was just sent. Please wait ${wait} second${wait === 1 ? '' : 's'} before requesting another one.`, 'cspc_email');
   }
-  if (rec.status !== 'Active') {
-    return back('error', 'Your student record is currently inactive, so you cannot register yet. Please contact the Office of Student Affairs and Services.');
-  }
-
-  // 2) Prevent duplicate registrations (same Student ID or CSPC Email).
-  const dup = await db.get('SELECT id FROM students WHERE student_id = ? OR cspc_email = ? OR record_id = ?', [rec.student_id, rec.cspc_email, rec.id]);
-  const dupMsg = 'An account has already been registered with this Student ID or email address. Please log in instead.';
-  if (dup) return back('error', dupMsg);
 
   try {
-    await db.run(
-      'INSERT INTO students (record_id, full_name, student_id, cspc_email, password_hash) VALUES (?, ?, ?, ?, ?)',
-      [rec.id, rec.full_name, rec.student_id, rec.cspc_email.toLowerCase(), bcrypt.hashSync(password, 10)]
-    );
-  } catch (e) {
-    if (isDupKey(e)) return back('error', dupMsg); // two simultaneous submissions
-    throw e;
+    await issueSignupCode({
+      cspc_email: v.cspc_email,
+      full_name: v.full_name,
+      student_id: v.student_id,
+      password_hash: bcrypt.hashSync(password, 10)
+    });
+  } catch (err) {
+    console.error('[student register]', err && err.code ? err.code : 'error'); // never log the code
+    await db.run('DELETE FROM student_signup_otps WHERE cspc_email = ?', [v.cspc_email]).catch(() => {});
+    return back('error', 'We could not send the verification code. Please try again.', 'cspc_email');
   }
 
-  loginAttempts.delete(key);
-  req.session.old = { cspc_email: rec.cspc_email.toLowerCase() };
-  setFlash(req, 'success', 'Account created successfully! You can now log in with your CSPC email and password.');
+  delete req.session.old;
+  req.session.signupEmail = v.cspc_email;
+  req.session.signupTries = 0;
+  res.redirect('/student/register/verify');
+});
+
+// ---------- Registration OTP ----------
+const SIGNUP_CODE_TTL_MIN = 10;
+const SIGNUP_CODE_MAX_TRIES = 5;
+const SIGNUP_RESEND_GAP_S = 60;
+const SIGNUP_DUP_MSG = 'An account has already been registered with this Student ID or email address. Please log in instead.';
+
+const sqlUtcMs = (v) => new Date(String(v).replace(' ', 'T') + 'Z').getTime();
+
+// Seconds left before another code may be requested for this pending registration.
+function signupWaitS(createdAt) {
+  return Math.max(0, Math.ceil(SIGNUP_RESEND_GAP_S - (Date.now() - sqlUtcMs(createdAt)) / 1000));
+}
+
+// Stores the pending details with a hashed code (replacing any earlier code for that email), then emails it.
+async function issueSignupCode(d) {
+  const code = String(crypto.randomInt(100000, 1000000));
+  const now = new Date();
+  await db.run(
+    `INSERT INTO student_signup_otps (cspc_email, full_name, student_id, password_hash, otp_hash, attempts, expires_at, created_at)
+     VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+     ON DUPLICATE KEY UPDATE full_name = VALUES(full_name), student_id = VALUES(student_id),
+       password_hash = VALUES(password_hash), otp_hash = VALUES(otp_hash), attempts = 0,
+       expires_at = VALUES(expires_at), created_at = VALUES(created_at)`,
+    [d.cspc_email, d.full_name, d.student_id, d.password_hash, hashToken(code),
+     db.toSqlDate(new Date(now.getTime() + SIGNUP_CODE_TTL_MIN * 60 * 1000)), db.toSqlDate(now)]
+  );
+  await sendStudentSignupCodeEmail({ to: d.cspc_email, code, fullName: d.full_name, minutes: SIGNUP_CODE_TTL_MIN });
+}
+
+function renderSignupVerify(req, res, pending, extra) {
+  res.render('student/register-verify', Object.assign({
+    title: 'Verify Your Email',
+    maskedEmail: maskEmail(pending.cspc_email),
+    cooldown: signupWaitS(pending.created_at),
+    codeError: false, codeMsg: '', digits: ''
+  }, extra || {}));
+}
+
+app.get('/student/register/verify', async (req, res) => {
+  if (req.session.student) return res.redirect('/student/dashboard');
+  const email = req.session.signupEmail;
+  const pending = email && await db.get('SELECT * FROM student_signup_otps WHERE cspc_email = ?', [email]);
+  if (!pending) {
+    delete req.session.signupEmail;
+    return res.redirect('/student/register');
+  }
+  carryOldInput(req, res);
+  renderSignupVerify(req, res, pending);
+});
+
+app.post('/student/register/verify', async (req, res) => {
+  const email = req.session.signupEmail || '';
+  const code = String(req.body.code || '').trim();
+  const pending = email && await db.get('SELECT * FROM student_signup_otps WHERE cspc_email = ?', [email]);
+  if (!pending) {
+    delete req.session.signupEmail;
+    setFlash(req, 'error', 'Your registration session has expired. Please register again.');
+    return res.redirect('/student/register');
+  }
+  const digits = code.replace(/\D/g, '').slice(0, 6);
+  const wrong = (msg) => renderSignupVerify(req, res, pending, { codeError: true, codeMsg: msg, digits });
+
+  if (pending.expires_at <= db.toSqlDate()) {
+    await db.run('DELETE FROM student_signup_otps WHERE id = ?', [pending.id]);
+    delete req.session.signupEmail;
+    setFlash(req, 'error', 'That code has expired. Please register again to get a new one.');
+    return res.redirect('/student/register');
+  }
+
+  const given = Buffer.from(hashToken(code));
+  const stored = Buffer.from(pending.otp_hash);
+  const ok = /^\d{6}$/.test(code) && given.length === stored.length && crypto.timingSafeEqual(given, stored);
+
+  if (!ok) {
+    const tries = pending.attempts + 1;
+    if (tries >= SIGNUP_CODE_MAX_TRIES) {
+      await db.run('DELETE FROM student_signup_otps WHERE id = ?', [pending.id]);
+      delete req.session.signupEmail;
+      setFlash(req, 'error', 'Too many incorrect attempts. Please register again to get a new code.');
+      return res.redirect('/student/register');
+    }
+    await db.run('UPDATE student_signup_otps SET attempts = ? WHERE id = ?', [tries, pending.id]);
+    return wrong('The verification code you entered is incorrect.');
+  }
+
+  // Correct code: create the account (the UNIQUE keys stop duplicates, even for two simultaneous attempts).
+  try {
+    await db.run(
+      'INSERT INTO students (full_name, student_id, cspc_email, password_hash) VALUES (?, ?, ?, ?)',
+      [pending.full_name, pending.student_id, pending.cspc_email, pending.password_hash]
+    );
+  } catch (e) {
+    if (!isDupKey(e)) throw e;
+    await db.run('DELETE FROM student_signup_otps WHERE id = ?', [pending.id]);
+    delete req.session.signupEmail;
+    setFlash(req, 'error', SIGNUP_DUP_MSG);
+    return res.redirect('/student/register');
+  }
+  await db.run('DELETE FROM student_signup_otps WHERE id = ?', [pending.id]);
+  delete req.session.signupEmail;
+  req.session.old = { cspc_email: pending.cspc_email };
+  setFlash(req, 'success', 'Email verified! Your account has been created. You can now log in with your CSPC email and password.');
   res.redirect('/student/login');
+});
+
+// Resend (AJAX): same details, brand-new code (the old one stops working).
+app.post('/student/register/resend', async (req, res) => {
+  const email = req.session.signupEmail || '';
+  const pending = email && await db.get('SELECT * FROM student_signup_otps WHERE cspc_email = ?', [email]);
+  if (!pending) {
+    return res.status(401).json({ ok: false, message: 'Your registration session has expired. Please register again.' });
+  }
+  const wait = signupWaitS(pending.created_at);
+  if (wait > 0) return res.status(429).json({ ok: false, retryAfter: wait });
+  try {
+    await issueSignupCode(pending);
+    res.json({ ok: true, cooldown: SIGNUP_RESEND_GAP_S });
+  } catch (err) {
+    console.error('[student register resend]', err && err.code ? err.code : 'error');
+    res.status(500).json({ ok: false, message: 'We could not send the code. Please try again.' });
+  }
 });
 
 // =====================================================
@@ -1413,30 +1522,33 @@ const requireStudent = wrap(async function requireStudent(req, res, next) {
     setFlash(req, 'error', 'Please log in to continue.');
     return res.redirect('/student/login');
   }
-  // Re-check the account on every request so a deactivated record loses access immediately.
+  // Re-check the account on every request so a deleted account loses access immediately.
   const row = await db.get(
-    `SELECT s.id, s.full_name, s.student_id, s.cspc_email, s.avatar_file, s.profile_updated_at, r.course, r.status AS record_status
-       FROM students s JOIN student_records r ON r.id = s.record_id WHERE s.id = ?`,
+    `SELECT id, full_name, student_id, cspc_email, avatar_file, profile_updated_at, course
+       FROM students WHERE id = ?`,
     [sess.id]
   );
-  if (!row || row.record_status !== 'Active') {
+  if (!row) {
     delete req.session.student;
-    setFlash(req, 'error', 'Your student account is no longer active. Please contact the Office of Student Affairs and Services.');
+    setFlash(req, 'error', 'Your student account could not be found. Please log in again.');
     return res.redirect('/student/login');
   }
   const me = { id: row.id, full_name: row.full_name, student_id: row.student_id, email: row.cspc_email };
+  res.set('Cache-Control', 'no-store');   // so the Back button never shows an old bell / page
   req.session.student = me;
-  // View-only extras for the navbar (kept out of the session): profile picture URL + program.
+  // View-only extras for the navbar (kept out of the session): profile picture URL.
   res.locals.student = Object.assign({}, me, {
     avatar_url: row.avatar_file ? '/student/avatar?v=' + String(row.profile_updated_at || '1').replace(/\D/g, '') : '',
-    course: row.course || ''
+    course_abbr: programs.abbreviate(row.course)
   });
 
   // Bell: the latest updates (a response or a status change) on this student's own tickets.
   const updates = await db.all(
-    `SELECT id, ticket_no, subject, status, admin_notes, updated_at FROM feedbacks
-      WHERE student_account_id = ? AND (status <> 'Pending' OR (admin_notes IS NOT NULL AND admin_notes <> ''))
-      ORDER BY updated_at DESC, id DESC LIMIT 5`,
+    `SELECT f.id, f.ticket_no, f.subject, f.status, f.admin_notes, f.updated_at FROM feedbacks f
+      LEFT JOIN student_notif_read r ON r.feedback_id = f.id AND r.student_id = f.student_account_id
+      WHERE f.student_account_id = ? AND (f.status <> 'Pending' OR (f.admin_notes IS NOT NULL AND f.admin_notes <> ''))
+        AND (r.seen_updated_at IS NULL OR f.updated_at > r.seen_updated_at)
+      ORDER BY f.updated_at DESC, f.id DESC LIMIT 5`,
     [me.id]
   );
   res.locals.sdNotif = updates.map((u) => ({ id: u.id, ticket_no: u.ticket_no, subject: u.subject, text: responseView(u).label, ago: timeAgo(u.updated_at) }));
@@ -1448,7 +1560,7 @@ function statusView(st) {
   switch (st) {
     case 'In Review': return { label: 'Under Review', key: 'investigating' };
     case 'Resolved': return { label: 'Resolved', key: 'resolved' };
-    case 'Closed': return { label: 'Resolved', key: 'resolved' };
+    case 'Closed': return { label: 'Closed', key: 'closed' };
     default: return { label: 'Pending', key: 'pending' };
   }
 }
@@ -1493,28 +1605,31 @@ function decorate(fb) {
 
 const DASH_COLS = 'id, ticket_no, subject, college, category, feedback_type, status, admin_notes, created_at, updated_at';
 
-// Progress of a ticket: Submitted -> Pending -> Under Review -> Resolved, driven by the status stored in the database.
-// (A legacy "Closed" status is treated as Resolved.)
+// Progress of a ticket: Submitted -> Pending -> Under Review -> Resolved -> Closed, driven by the status stored in the database.
+// "Resolved" is set when the administrator sends a response; "Closed" only when the student confirms it.
 function buildProgress(fb) {
-  const idx = ({ 'Pending': 1, 'In Review': 2, 'Resolved': 3, 'Closed': 3 })[fb.status] ?? 1;
-  const finished = idx === 3;
+  const idx = ({ 'Pending': 1, 'In Review': 2, 'Resolved': 4, 'Closed': 5 })[fb.status] ?? 1;
+  const closed = fb.status === 'Closed', resolved = fb.status === 'Resolved';
   const base = [
     { label: 'Submitted', desc: 'Your feedback was received successfully.' },
     { label: 'Pending', desc: 'Waiting to be picked up by the department.' },
     { label: 'Under Review', desc: 'The concerned office is reviewing your submission.' },
-    { label: 'Resolved', desc: 'Your concern has been resolved.' }
+    { label: 'Resolved', desc: 'The department sent a response to your concern.' },
+    { label: 'Closed', desc: closed ? 'You confirmed the response. This ticket is closed.' : 'Confirm that you received the response to close this ticket.' }
   ];
   const steps = base.map((s, i) => {
-    const state = finished ? 'done' : (i < idx ? 'done' : (i === idx ? 'current' : 'todo'));
+    const state = i < idx ? 'done' : (i === idx ? 'current' : 'todo');
     let when;
     if (state === 'todo') when = 'Waiting';
+    else if (i === 4 && state === 'current') when = 'Awaiting your confirmation';
     else if (state === 'current') when = 'In progress';
     else if (i === 0) when = fmtDot(fb.created_at);
-    else if (i === 3) when = fmtDot(fb.updated_at || fb.created_at);
+    else if (i === 3 && resolved) when = fmtDot(fb.updated_at || fb.created_at);
+    else if (i === 4 && closed) when = fmtDot(fb.updated_at || fb.created_at);
     else when = 'Completed';
     return { ...s, state, when };
   });
-  const percent = ({ 'Pending': 33, 'In Review': 66, 'Resolved': 100, 'Closed': 100 })[fb.status] ?? 33;
+  const percent = ({ 'Pending': 25, 'In Review': 50, 'Resolved': 80, 'Closed': 100 })[fb.status] ?? 25;
   return { idx, percent, steps };
 }
 
@@ -1525,7 +1640,7 @@ function buildTimeline(fb) {
     const text = {
       'In Review': 'The department is now reviewing your concern.',
       'Resolved': 'Your concern has been marked as resolved.',
-      'Closed': 'Your concern has been marked as resolved.'
+      'Closed': 'You confirmed the response, so this ticket is closed.'
     }[fb.status] || '';
     ev.push({ kind: 'status', title: `Status updated to ${statusView(fb.status).label}`, text, when: fmtDateTime(fb.updated_at) });
   }
@@ -1603,14 +1718,16 @@ app.get('/student/dashboard', requireStudent, async (req, res) => {
 
 const SUB_PAGE_SIZE = 10;
 // Shared WHERE builder for the submissions list and the tracker (always scoped to the student's own account).
-function studentFilter(me, query) {
-  const tab = ['pending', 'investigating', 'resolved'].includes(query.status) ? query.status : 'all';
+// splitClosed: Track Status lists Closed tickets on their own tab; elsewhere Closed still counts as Resolved.
+function studentFilter(me, query, splitClosed) {
+  const tab = ['pending', 'investigating', 'resolved'].concat(splitClosed ? ['closed'] : []).includes(query.status) ? query.status : 'all';
   const q = String(query.q || '').trim().slice(0, 100);
   let where = 'WHERE student_account_id = ?';
   const params = [me.id];
   if (tab === 'pending') where += " AND status = 'Pending'";
   if (tab === 'investigating') where += " AND status = 'In Review'";
-  if (tab === 'resolved') where += " AND status IN ('Resolved','Closed')";
+  if (tab === 'resolved') where += splitClosed ? " AND status = 'Resolved'" : " AND status IN ('Resolved','Closed')";
+  if (tab === 'closed') where += " AND status = 'Closed'";
   if (q) {
     where += ' AND (ticket_no LIKE ? OR subject LIKE ? OR category LIKE ? OR college LIKE ?)';
     const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
@@ -1709,18 +1826,35 @@ app.get('/student/success/:ticket', requireStudent, async (req, res) => {
 });
 
 // Track Status: the student's own tickets, their progress, and administrator updates.
+// The student confirms the administrator's response. Only then does a Resolved ticket become Closed.
+//   action=close  -> Closed     ("I received it and I'm okay with it")
+//   action=reopen -> In Review  ("My concern is not resolved yet")
+app.post('/student/track/:id/confirm', requireStudent, async (req, res) => {
+  const me = res.locals.student;
+  const id = parseInt(req.params.id, 10) || 0;
+  const action = req.body && req.body.action === 'reopen' ? 'reopen' : 'close';
+  const next = action === 'close' ? 'Closed' : 'In Review';
+  const r = await db.run(
+    `UPDATE feedbacks SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND student_account_id = ? AND status = 'Resolved'`,
+    [next, id, me.id]
+  );
+  const done = r && r.affectedRows > 0 ? (action === 'close' ? 'closed' : 'reopened') : '';
+  res.redirect('/student/track?ticket=' + id + (done ? '&notice=' + done : ''));
+});
+
 app.get('/student/track', requireStudent, async (req, res) => {
   const me = res.locals.student;
-  const { tab, q, where, params } = studentFilter(me, req.query);
+  const { tab, q, where, params } = studentFilter(me, req.query, true);
 
   const c = await db.get(
     `SELECT COUNT(*) AS total,
             SUM(status = 'Pending') AS pending,
             SUM(status = 'In Review') AS investigating,
-            SUM(status IN ('Resolved','Closed')) AS resolved
+            SUM(status = 'Resolved') AS resolved,
+            SUM(status = 'Closed') AS closed
        FROM feedbacks WHERE student_account_id = ?`, [me.id]
   );
-  const counts = { total: Number(c.total) || 0, pending: Number(c.pending) || 0, investigating: Number(c.investigating) || 0, resolved: Number(c.resolved) || 0 };
+  const counts = { total: Number(c.total) || 0, pending: Number(c.pending) || 0, investigating: Number(c.investigating) || 0, resolved: Number(c.resolved) || 0, closed: Number(c.closed) || 0 };
 
   const list = (await db.all(
     `SELECT ${DASH_COLS} FROM feedbacks ${where} ORDER BY updated_at DESC, id DESC LIMIT 50`, params
@@ -1739,7 +1873,8 @@ app.get('/student/track', requireStudent, async (req, res) => {
   const attachments = sel ? await attachmentsFor(sel.id) : [];
   res.render('student/track', {
     title: 'Track Status', sdActive: 'track',
-    counts, list, sel, tab, q, notFound, want, attachments
+    counts, list, sel, tab, q, notFound, want, attachments,
+    notice: ['closed', 'reopened'].includes(req.query.notice) ? req.query.notice : ''
   });
 });
 
@@ -1762,7 +1897,7 @@ app.get('/student/submit', requireStudent, async (req, res) => {
 // =====================================================
 // STUDENT — MY PROFILE
 // Always read/written by the logged-in student's own id (taken from the session, never from the
-// request). Name, ID, course, year, section and email are school-verified and read-only here;
+// request). Name, ID and email are school-verified and read-only here;
 // only the contact number can be changed.
 // =====================================================
 
@@ -1794,8 +1929,9 @@ const initialsOf = (first, last, full) => {
 async function loadProfile(studentId) {
   const r = await db.get(
     `SELECT s.id, s.full_name, s.first_name, s.middle_name, s.last_name, s.avatar_file, s.profile_updated_at,
-            s.student_id, s.cspc_email, s.contact_number, r.course, r.year_level, r.section
-       FROM students s JOIN student_records r ON r.id = s.record_id WHERE s.id = ?`,
+            s.student_id, s.cspc_email, s.contact_number,
+            s.college, s.course, s.year_level, s.section
+       FROM students s WHERE s.id = ?`,
     [studentId]
   );
   if (!r) return null;
@@ -1809,19 +1945,33 @@ async function loadProfile(studentId) {
     avatarUrl: r.avatar_file ? '/student/avatar?v=' + String(r.profile_updated_at || '1').replace(/\D/g, '') : '',
     studentId: r.student_id,
     email: r.cspc_email,
+    contact: r.contact_number || '',
+    college: r.college || '',
+    collegeLabel: (programs.collegeByName(r.college) ? programs.collegeByName(r.college).name + ' (' + programs.collegeByName(r.college).code + ')' : (r.college || '')),
     course: r.course || '',
+    courseAbbr: programs.abbreviate(r.course),   // display only; the full course name stays in the database
     yearLevel: r.year_level || '',
-    section: r.section || '',
-    contact: r.contact_number || ''
+    section: r.section || ''
   };
 }
+
+// A bell notification was clicked: it is marked as read and no longer listed (until that ticket has a newer update).
+app.post('/student/notifications/:id/read', requireStudent, async (req, res) => {
+  const fb = await db.get('SELECT id, updated_at FROM feedbacks WHERE id = ? AND student_account_id = ?', [parseInt(req.params.id, 10) || 0, res.locals.student.id]);
+  if (!fb) return res.status(404).json({ ok: false });
+  await db.run(
+    'INSERT INTO student_notif_read (student_id, feedback_id, seen_updated_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE seen_updated_at = VALUES(seen_updated_at)',
+    [res.locals.student.id, fb.id, fb.updated_at]
+  );
+  res.json({ ok: true });
+});
 
 app.get('/student/profile', requireStudent, async (req, res) => {
   const profile = await loadProfile(res.locals.student.id);
   if (!profile) return res.redirect('/student/dashboard');
   res.render('student/profile', {
     title: 'My Profile', sdActive: 'profile',
-    profile
+    profile, programs: programs.forClient()
   });
 });
 
@@ -1836,7 +1986,7 @@ const avatarUploader = multer({
     destination: (req, file, cb) => cb(null, AVATAR_DIR),
     filename: (req, file, cb) => cb(null, crypto.randomBytes(16).toString('hex') + path.extname(file.originalname || '').toLowerCase())
   }),
-  limits: { files: 1, fields: 10, fileSize: MAX_AVATAR_MB * 1024 * 1024 },
+  limits: { files: 1, fields: 12, fileSize: MAX_AVATAR_MB * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (!AVATAR_EXT.test(file.originalname || '')) { req.badAvatar = true; return cb(null, false); }
     cb(null, true);
@@ -1870,10 +2020,22 @@ app.post('/student/profile', requireStudent, (req, res, next) => {
   const cleanup = () => { if (req.file) fs.unlink(req.file.path, () => {}); };
   const fail = (field, error) => { cleanup(); return res.status(400).json({ ok: false, field, error }); };
 
-  // Anything else in the body (ID, course, year, section, email...) is ignored on purpose.
-  // Names come from the school record and are locked: only the photo and contact number can be changed here.
+  // The email address is ignored on purpose (it was verified with an OTP and is the login).
+  // Name, student ID, photo, academic details and contact number can all be changed here.
   const clean = (v) => String(v || '').replace(/\s+/g, ' ').trim();
   if (req.badAvatar) return fail('avatar', 'Please choose a valid image file.');
+
+  const firstName = clean(body.first_name), middleName = clean(body.middle_name), lastName = clean(body.last_name);
+  if (!firstName) return fail('first_name', 'Please enter your first name.');
+  if (!lastName) return fail('last_name', 'Please enter your last name.');
+  if (firstName.length > 80) return fail('first_name', 'First name is too long (80 characters max).');
+  if (middleName.length > 80) return fail('middle_name', 'Middle name is too long (80 characters max).');
+  if (lastName.length > 80) return fail('last_name', 'Last name is too long (80 characters max).');
+  const fullName = [firstName, middleName, lastName].filter(Boolean).join(' ');
+  const newSid = normSid(body.student_id);
+  if (!STUDENT_ID_RE.test(newSid)) return fail('student_id', 'Student ID may only contain letters, numbers and hyphens (3-20 characters).');
+  const sidTaken = await db.get('SELECT id FROM students WHERE student_id = ? AND id <> ?', [newSid, me.id]);
+  if (sidTaken) return fail('student_id', 'That Student ID is already used by another account.');
 
   const rawContact = clean(body.contact);
   if (!rawContact) return fail('contact', 'Contact number is required.');
@@ -1881,18 +2043,40 @@ app.post('/student/profile', requireStudent, (req, res, next) => {
   const contact = formatPhMobile(rawContact);
   if (!contact) return fail('contact', 'Enter a valid mobile number, e.g. 0917 123 4567.');
 
+  // Academic details: the college decides which programs are allowed.
+  const college = clean(body.college), course = clean(body.course), yearLevel = clean(body.year_level), section = clean(body.section);
+  if (!college) return fail('college', 'Please select your College / Department.');
+  if (!programs.collegeByName(college)) return fail('college', 'Please choose a College / Department from the list.');
+  if (!course) return fail('course', 'Please select your Course / Program.');
+  if (!programs.isValidPair(college, course)) return fail('course', 'That Course / Program does not belong to the selected College / Department.');
+  if (!yearLevel) return fail('year_level', 'Please select your Year Level.');
+  if (!programs.YEAR_LEVELS.includes(yearLevel)) return fail('year_level', 'Please choose a Year Level from the list.');
+  if (section.length > 30) return fail('section', 'Block is too long (30 characters max).');
+  if (section && !/^[A-Za-z0-9][A-Za-z0-9 .\-\/]*$/.test(section)) return fail('section', 'Block may only contain letters, numbers, spaces, dots, dashes and slashes.');
+
   // Confirm the file's real contents match its image extension (a renamed file is rejected).
   if (req.file && !sniffOk(req.file.path, req.file.filename)) return fail('avatar', 'That file is not a valid image.');
 
+  const removePhoto = !req.file && String(body.remove_avatar || '') === '1';
   const old = await db.get('SELECT avatar_file FROM students WHERE id = ?', [me.id]);
-  await db.run(
-    `UPDATE students SET contact_number = ?,
-            avatar_file = COALESCE(?, avatar_file), profile_updated_at = UTC_TIMESTAMP() WHERE id = ?`,
-    [contact, req.file ? req.file.filename : null, me.id]
-  );
-  if (req.file && old && old.avatar_file) fs.unlink(path.join(AVATAR_DIR, path.basename(old.avatar_file)), () => {});
+  // A new upload replaces the photo; "remove" restores the default avatar; otherwise the photo is kept.
+  const head = [fullName, firstName, middleName || null, lastName, newSid];
+  try {
+    await db.run(
+      `UPDATE students SET full_name = ?, first_name = ?, middle_name = ?, last_name = ?, student_id = ?,
+              contact_number = ?, college = ?, course = ?, year_level = ?, section = ?,
+              avatar_file = ${removePhoto ? 'NULL' : 'COALESCE(?, avatar_file)'}, profile_updated_at = UTC_TIMESTAMP() WHERE id = ?`,
+      removePhoto
+        ? [...head, contact, college, course, yearLevel, section || null, me.id]
+        : [...head, contact, college, course, yearLevel, section || null, req.file ? req.file.filename : null, me.id]
+    );
+  } catch (e) {
+    if (isDupKey(e)) return fail('student_id', 'That Student ID is already used by another account.');
+    throw e;
+  }
+  if ((req.file || removePhoto) && old && old.avatar_file) fs.unlink(path.join(AVATAR_DIR, path.basename(old.avatar_file)), () => {});
 
-  req.session.student = Object.assign({}, req.session.student, { full_name: me.full_name });
+  req.session.student = Object.assign({}, req.session.student, { full_name: fullName, student_id: newSid });
   const profile = await loadProfile(me.id);
   res.json({ ok: true, message: 'Your profile was updated successfully.', profile });
 });
@@ -1933,27 +2117,161 @@ app.post('/student/profile/password', requireStudent, async (req, res) => {
 });
 
 // =====================================================
+// ADMIN — PROFILE (Admin Profile page)
+// =====================================================
+const ADMIN_OFFICE = 'Office of Student Affairs and Services, CSPC Main Campus';
+const ADMIN_ROLE_LABEL = 'School Administrator';
+const MAX_ADMIN_AVATAR_MB = 10;
+const ADMIN_AVATAR_EXT = AVATAR_EXT;                    // any image format a browser can display
+
+async function loadAdminProfile(id) {
+  const r = await db.get('SELECT id, username, email, display_name, avatar_file, profile_updated_at FROM admins WHERE id = ?', [id]);
+  if (!r) return null;
+  const nav = adminNavInfo(r);
+  return {
+    displayName: nav.name,
+    avatarUrl: nav.avatarUrl,
+    initials: 'AD',
+    username: r.username,
+    email: r.email || process.env.DEFAULT_ADMIN_EMAIL || '',
+    office: ADMIN_OFFICE,
+    roleLabel: ADMIN_ROLE_LABEL,
+    status: 'Active'
+  };
+}
+
+const adminAvatarUploader = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, AVATAR_DIR),
+    filename: (req, file, cb) => cb(null, 'admin-' + crypto.randomBytes(16).toString('hex') + path.extname(file.originalname || '').toLowerCase())
+  }),
+  limits: { files: 1, fields: 6, fileSize: MAX_ADMIN_AVATAR_MB * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (!ADMIN_AVATAR_EXT.test(file.originalname || '')) { req.badAvatar = true; return cb(null, false); }
+    cb(null, true);
+  }
+}).single('avatar');
+
+app.get('/admin/profile', requireAuth, async (req, res) => {
+  const profile = await loadAdminProfile(req.session.admin.id);
+  if (!profile) return res.redirect('/admin/dashboard');
+  res.render('admin/profile', { title: 'Admin Profile', active: 'profile', pendingCount: res.locals.notif.count, hideSearch: false, profile });
+});
+
+// The picture is private: served only to a logged-in administrator.
+app.get('/admin/avatar', async (req, res) => {
+  if (!req.session.admin) return res.status(404).end();
+  const row = await db.get('SELECT avatar_file FROM admins WHERE id = ?', [req.session.admin.id]);
+  if (!row || !row.avatar_file) return res.status(404).end();
+  const file = path.join(AVATAR_DIR, path.basename(row.avatar_file));
+  if (!fs.existsSync(file)) return res.status(404).end();
+  res.set('Cache-Control', 'private, max-age=31536000, immutable');   // ?v= changes on every new upload
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.type(path.extname(file));
+  res.sendFile(file);
+});
+
+// Edit Profile: only the display name and the picture can change. Role, permissions, username,
+// email and password are never read from this request.
+app.post('/admin/profile', (req, res, next) => {
+  if (!req.session.admin) return res.status(401).json({ ok: false, error: 'Please log in again.' });
+  if (!req.is('multipart/form-data')) return res.status(415).json({ ok: false, error: 'Unsupported request.' });
+  adminAvatarUploader(req, res, (err) => {
+    if (err) {
+      const msg = err.code === 'LIMIT_FILE_SIZE' ? 'Profile photo must be ' + MAX_ADMIN_AVATAR_MB + ' MB or smaller.' : 'Your photo could not be uploaded.';
+      return res.status(400).json({ ok: false, field: 'avatar', error: msg });
+    }
+    next();
+  });
+}, async (req, res) => {
+  const me = req.session.admin;
+  const body = req.body || {};
+  const fail = (field, error) => { if (req.file) fs.unlink(req.file.path, () => {}); return res.status(400).json({ ok: false, field, error }); };
+  if (req.badAvatar) return fail('avatar', 'Please choose a valid image file.');
+
+  const displayName = String(body.display_name || '').replace(/\s+/g, ' ').trim();
+  if (!displayName) return fail('display_name', 'Please enter a display name.');
+  if (displayName.length > 60) return fail('display_name', 'Display name is too long (60 characters max).');
+  if (req.file && !sniffOk(req.file.path, req.file.filename)) return fail('avatar', 'That file is not a valid image.');
+
+  const removePhoto = !req.file && String(body.remove_avatar || '') === '1';
+  const old = await db.get('SELECT avatar_file FROM admins WHERE id = ?', [me.id]);
+  await db.run(
+    `UPDATE admins SET display_name = ?, avatar_file = ${removePhoto ? 'NULL' : 'COALESCE(?, avatar_file)'}, profile_updated_at = UTC_TIMESTAMP() WHERE id = ?`,
+    removePhoto ? [displayName, me.id] : [displayName, req.file ? req.file.filename : null, me.id]
+  );
+  if ((req.file || removePhoto) && old && old.avatar_file) fs.unlink(path.join(AVATAR_DIR, path.basename(old.avatar_file)), () => {});
+
+  res.json({ ok: true, message: 'Your profile was updated successfully.', profile: await loadAdminProfile(me.id) });
+});
+
+// Change password: same bcrypt hashing and password rules as the admin reset-password flow.
+app.post('/admin/profile/password', async (req, res) => {
+  if (!req.session.admin) return res.status(401).json({ ok: false, error: 'Please log in again.' });
+  if (!req.is('application/json')) return res.status(415).json({ ok: false, error: 'Unsupported request.' });
+  const me = req.session.admin;
+  const { current_password = '', password = '', confirm_password = '' } = req.body || {};
+  const fail = (field, error, code = 400) => res.status(code).json({ ok: false, field, error });
+
+  const key = 'adminpw|' + me.id;
+  const lockMs = loginLockLeftMs(key);
+  if (lockMs > 0) { const m = Math.ceil(lockMs / 60000); return fail('current_password', `Too many failed attempts. Please try again in ${m} minute${m === 1 ? '' : 's'}.`, 429); }
+
+  if (!current_password) return fail('current_password', 'Please enter your current password.');
+  const row = await db.get('SELECT password_hash FROM admins WHERE id = ?', [me.id]);
+  if (!row || !bcrypt.compareSync(String(current_password), row.password_hash)) {
+    const left = recordLoginFailure(key);
+    return fail('current_password', left === 0 ? `Too many failed attempts. Please try again in ${Math.ceil(LOGIN_LOCK_MS / 60000)} minutes.` : 'Your current password is incorrect.');
+  }
+  const pw = String(password);
+  if (!pw) return fail('password', 'Please enter a new password.');
+  if (pw.length < 8) return fail('password', 'Password must be at least 8 characters long.');
+  if (pw.length > 72) return fail('password', 'Password is too long (72 characters max).');
+  if (!/[a-z]/.test(pw) || !/[A-Z]/.test(pw)) return fail('password', 'Password must contain both a lowercase and an uppercase letter.');
+  if (!/\d/.test(pw)) return fail('password', 'Password must contain at least 1 number.');
+  if (!/[^A-Za-z0-9\s]/.test(pw)) return fail('password', 'Password must contain at least 1 symbol.');
+  if (pw === String(current_password)) return fail('password', 'Your new password must be different from the current one.');
+  if (!confirm_password) return fail('confirm_password', 'Please confirm your new password.');
+  if (pw !== String(confirm_password)) return fail('confirm_password', 'Passwords do not match.');
+
+  await db.run('UPDATE admins SET password_hash = ?, reset_token_hash = NULL, reset_token_expires = NULL WHERE id = ?', [bcrypt.hashSync(pw, 10), me.id]);
+  loginAttempts.delete(key);
+  res.json({ ok: true, message: 'Your password was changed successfully.' });
+});
+
+// =====================================================
 // ADMIN — STUDENT RECORDS MANAGEMENT
 // =====================================================
 const STUDENT_PAGE_SIZE = 25;
 
+const likeEsc = (q) => `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+const yearBlock = (r) => [r.year_level, r.block].filter(Boolean).join(' \u00b7 ');
+
+// ---------- Student Records: registered students only, academic info from the Student Database ----------
+// Student Records is switched off for now (hidden from the menu). Remove this line to turn it back on.
+// Student Database is switched off for now: students register with their CSPC email + an emailed OTP instead,
+// so no official list is needed. These routes send the admin back to the dashboard.
+// To bring the page back, delete this one line (the old routes below are untouched).
+app.use(['/admin/students', '/admin/student-database'], requireAuth, (req, res) => res.redirect('/admin/dashboard'));
+
+app.use('/admin/students', requireAuth, (req, res) => res.redirect('/admin/student-database'));
+
 app.get('/admin/students', requireAuth, async (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 100);
   const status = ['Active', 'Inactive'].includes(req.query.status) ? req.query.status : '';
-  const reg = ['yes', 'no'].includes(req.query.reg) ? req.query.reg : '';
+  const dept = String(req.query.dept || '').trim().slice(0, 150);
 
   let where = 'WHERE 1=1';
   const params = [];
   if (q) {
-    where += ' AND (r.full_name LIKE ? OR r.student_id LIKE ? OR r.cspc_email LIKE ?)';
-    const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
-    params.push(like, like, like);
+    where += ' AND (r.full_name LIKE ? OR r.student_id LIKE ? OR r.cspc_email LIKE ? OR r.course LIKE ? OR r.department LIKE ?)';
+    const like = likeEsc(q);
+    params.push(like, like, like, like, like);
   }
   if (status) { where += ' AND r.status = ?'; params.push(status); }
-  if (reg === 'yes') where += ' AND s.id IS NOT NULL';
-  if (reg === 'no') where += ' AND s.id IS NULL';
+  if (dept) { where += ' AND r.department = ?'; params.push(dept); }
 
-  const from = 'FROM student_records r LEFT JOIN students s ON s.record_id = r.id';
+  const from = 'FROM student_records r JOIN students s ON s.record_id = r.id';
   const { c: total } = await db.get(`SELECT COUNT(*) c ${from} ${where}`, params);
   const pages = Math.max(1, Math.ceil(total / STUDENT_PAGE_SIZE));
   const page = Math.min(Math.max(parseInt(req.query.page, 10) || 1, 1), pages);
@@ -1965,108 +2283,23 @@ app.get('/admin/students', requireAuth, async (req, res) => {
       LIMIT ? OFFSET ?`,
     [...params, STUDENT_PAGE_SIZE, (page - 1) * STUDENT_PAGE_SIZE]
   );
+  const departments = (await db.all(
+    `SELECT DISTINCT r.department ${from} WHERE r.department IS NOT NULL AND r.department <> '' ORDER BY r.department`
+  )).map((d) => d.department);
 
   const stats = await db.get(
-    `SELECT COUNT(*) AS total,
-            SUM(r.status = 'Active') AS active,
-            SUM(s.id IS NOT NULL) AS registered
-       ${from}`
+    `SELECT COUNT(*) AS total, SUM(r.status = 'Active') AS active ${from}`
   );
-
-  const form = req.session.studentForm || null; // re-open the dialog after a validation error
-  delete req.session.studentForm;
+  const { c: inDb } = await db.get('SELECT COUNT(*) AS c FROM student_records');
 
   res.render('admin/students', {
     title: 'Student Records',
-    records, total, page, pages,
+    records, total, page, pages, departments, yearBlock,
     pageSize: STUDENT_PAGE_SIZE,
-    filters: { q, status, reg },
-    stats: { total: Number(stats.total) || 0, active: Number(stats.active) || 0, registered: Number(stats.registered) || 0 },
-    form,
+    filters: { q, status, dept },
+    stats: { total: Number(stats.total) || 0, active: Number(stats.active) || 0, inDb: Number(inDb) || 0 },
     fmtDate: (d) => (d ? fmtManila(d) : '')
   });
-});
-
-// Course / year level / section (shown read-only on the student's My Profile). All optional.
-function validateAcademic(body) {
-  const clean = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max + 1);
-  const values = { course: clean(body.course, 150), year_level: clean(body.year_level, 30), section: clean(body.section, 30) };
-  if (values.course.length > 150) return { values, error: 'Course / Program is too long (150 characters max).', field: 'course' };
-  if (values.section.length > 30) return { values, error: 'Section is too long (30 characters max).', field: 'section' };
-  if (values.year_level) {
-    // Accept "3", "3rd", "3rd year", "3RD YEAR" ... and store it as "3rd Year".
-    const m = values.year_level.match(/^([1-6])\s*(?:st|nd|rd|th)?\s*(?:year)?$/i);
-    if (!m) return { values, error: 'Year Level must be 1st to 6th Year (e.g. 3rd Year).', field: 'year_level' };
-    const n = Number(m[1]);
-    values.year_level = `${n}${['th', 'st', 'nd', 'rd'][n] || 'th'} Year`;
-  }
-  return { values, error: null, field: null };
-}
-
-function studentFormFail(req, res, mode, id, values, text, field) {
-  req.session.studentForm = { mode, id: id || null, values, field: field || null };
-  setFlash(req, 'error', text);
-  return res.redirect('/admin/students');
-}
-
-app.post('/admin/students', requireAuth, async (req, res) => {
-  const { values: v, error, field } = validateIdentity(req.body);
-  const acad = validateAcademic(req.body);
-  Object.assign(v, acad.values);
-  if (error) return studentFormFail(req, res, 'add', null, v, error, field);
-  if (acad.error) return studentFormFail(req, res, 'add', null, v, acad.error, acad.field);
-
-  const dup = await db.get('SELECT student_id, cspc_email FROM student_records WHERE student_id = ? OR cspc_email = ?', [v.student_id, v.cspc_email]);
-  if (dup) {
-    const what = dup.student_id === v.student_id ? `Student ID ${v.student_id}` : `CSPC Email ${v.cspc_email}`;
-    return studentFormFail(req, res, 'add', null, v, `A student record with ${what} already exists.`);
-  }
-  try {
-    await db.run('INSERT INTO student_records (full_name, student_id, cspc_email, status, course, year_level, section) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [v.full_name, v.student_id, v.cspc_email, 'Active', v.course || null, v.year_level || null, v.section || null]);
-  } catch (e) {
-    if (isDupKey(e)) return studentFormFail(req, res, 'add', null, v, 'A student record with that Student ID or CSPC Email already exists.');
-    throw e;
-  }
-  setFlash(req, 'success', `Student record added: ${v.full_name} (${v.student_id}).`);
-  res.redirect('/admin/students');
-});
-
-app.post('/admin/students/:id/edit', requireAuth, async (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  const rec = await db.get('SELECT * FROM student_records WHERE id = ?', [id]);
-  if (!rec) { setFlash(req, 'error', 'Student record not found.'); return res.redirect('/admin/students'); }
-
-  const { values: v, error, field } = validateIdentity(req.body);
-  const acad = validateAcademic(req.body);
-  Object.assign(v, acad.values);
-  if (error) return studentFormFail(req, res, 'edit', id, v, error, field);
-  if (acad.error) return studentFormFail(req, res, 'edit', id, v, acad.error, acad.field);
-
-  const dup = await db.get('SELECT student_id, cspc_email FROM student_records WHERE (student_id = ? OR cspc_email = ?) AND id <> ?', [v.student_id, v.cspc_email, id]);
-  if (dup) {
-    const what = dup.student_id === v.student_id ? `Student ID ${v.student_id}` : `CSPC Email ${v.cspc_email}`;
-    return studentFormFail(req, res, 'edit', id, v, `Another student record already uses ${what}.`);
-  }
-
-  // Keep the record and any registered account in step, all or nothing.
-  const conn = await db.pool.getConnection();
-  try {
-    await conn.beginTransaction();
-    await conn.query('UPDATE student_records SET full_name = ?, student_id = ?, cspc_email = ?, course = ?, year_level = ?, section = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?',
-      [v.full_name, v.student_id, v.cspc_email, v.course || null, v.year_level || null, v.section || null, id]);
-    await conn.query('UPDATE students SET full_name = ?, first_name = NULL, middle_name = NULL, last_name = NULL, student_id = ?, cspc_email = ? WHERE record_id = ?',
-      [v.full_name, v.student_id, v.cspc_email, id]);
-    await conn.commit();
-  } catch (e) {
-    await conn.rollback();
-    if (isDupKey(e)) return studentFormFail(req, res, 'edit', id, v, 'That Student ID or CSPC Email is already in use.');
-    throw e;
-  } finally {
-    conn.release();
-  }
-  setFlash(req, 'success', 'Student record updated.');
-  res.redirect('/admin/students');
 });
 
 app.post('/admin/students/:id/status', requireAuth, async (req, res) => {
@@ -2080,10 +2313,196 @@ app.post('/admin/students/:id/status', requireAuth, async (req, res) => {
 });
 
 // =====================================================
+// ADMIN — STUDENT DATABASE (official list + Excel/CSV import with preview)
+// =====================================================
+const IMPORT_DIR = path.join(__dirname, 'uploads', 'imports');
+fs.mkdirSync(IMPORT_DIR, { recursive: true });
+const importUploader = multer({
+  storage: multer.memoryStorage(),
+  limits: { files: 1, fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
+    if (!/\.(xlsx|csv)$/i.test(file.originalname)) { req.badFile = true; return cb(null, false); }
+    cb(null, true);
+  }
+}).single('file');
+
+// Remove staged imports older than 1 hour.
+function sweepImports() {
+  try {
+    for (const f of fs.readdirSync(IMPORT_DIR)) {
+      const fp = path.join(IMPORT_DIR, f);
+      if (Date.now() - fs.statSync(fp).mtimeMs > 3600 * 1000) fs.unlinkSync(fp);
+    }
+  } catch (e) { /* best effort */ }
+}
+
+app.get('/admin/student-database', requireAuth, async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 100);
+  const reg = ['yes', 'no'].includes(req.query.reg) ? req.query.reg : '';
+  let where = 'WHERE 1=1';
+  const params = [];
+  if (q) {
+    where += ' AND (r.full_name LIKE ? OR r.student_id LIKE ? OR r.course LIKE ? OR r.department LIKE ?)';
+    const like = likeEsc(q);
+    params.push(like, like, like, like);
+  }
+  if (reg === 'yes') where += ' AND s.id IS NOT NULL';
+  if (reg === 'no') where += ' AND s.id IS NULL';
+  const from = 'FROM student_records r LEFT JOIN students s ON s.record_id = r.id';
+  const { c: total } = await db.get(`SELECT COUNT(*) c ${from} ${where}`, params);
+  const pages = Math.max(1, Math.ceil(total / STUDENT_PAGE_SIZE));
+  const page = Math.min(Math.max(parseInt(req.query.page, 10) || 1, 1), pages);
+  const records = await db.all(
+    `SELECT r.*, s.id AS account_id ${from} ${where} ORDER BY r.full_name ASC, r.id ASC LIMIT ? OFFSET ?`,
+    [...params, STUDENT_PAGE_SIZE, (page - 1) * STUDENT_PAGE_SIZE]
+  );
+  const stats = await db.get(`SELECT COUNT(*) AS total, SUM(s.id IS NOT NULL) AS registered ${from}`);
+  res.render('admin/student-database', {
+    title: 'Student Database', records, total, page, pages, pageSize: STUDENT_PAGE_SIZE, yearBlock,
+    filters: { q, reg },
+    stats: { total: Number(stats.total) || 0, registered: Number(stats.registered) || 0 }
+  });
+});
+
+app.post('/admin/student-database/import', requireAuth, (req, res, next) => {
+  importUploader(req, res, (err) => {
+    if (err) {
+      setFlash(req, 'error', err.code === 'LIMIT_FILE_SIZE' ? 'The file is too large (5 MB max).' : 'Upload failed. Please try again.');
+      return res.redirect('/admin/student-database');
+    }
+    next();
+  });
+}, async (req, res) => {
+  if (req.badFile) { setFlash(req, 'error', 'Please upload an .xlsx or .csv file.'); return res.redirect('/admin/student-database'); }
+  if (!req.file) { setFlash(req, 'error', 'Please choose a file to import.'); return res.redirect('/admin/student-database'); }
+
+  let parsed;
+  try { parsed = await parseStudentFile(req.file.buffer, req.file.originalname); }
+  catch (e) { setFlash(req, 'error', 'That file could not be read. Make sure it is a valid .xlsx or .csv file.'); return res.redirect('/admin/student-database'); }
+  if (!parsed.rows.length) {
+    setFlash(req, 'error', parsed.errors[0] ? parsed.errors[0].msg : 'No student rows were found in the file.');
+    return res.redirect('/admin/student-database');
+  }
+
+  // Compare with what is already in the database.
+  const errors = parsed.errors.slice();
+  const ids = parsed.rows.map((r) => r.student_id);
+  const existing = new Map();
+  for (let i = 0; i < ids.length; i += 500) {
+    const part = ids.slice(i, i + 500);
+    (await db.all(`SELECT r.*, s.id AS account_id FROM student_records r LEFT JOIN students s ON s.record_id = r.id WHERE r.student_id IN (?)`, [part]))
+      .forEach((r) => existing.set(r.student_id, r));
+  }
+  const emails = parsed.rows.map((r) => r.cspc_email).filter(Boolean);
+  const emailOwner = new Map();
+  for (let i = 0; i < emails.length; i += 500) {
+    (await db.all('SELECT student_id, cspc_email FROM student_records WHERE cspc_email IN (?)', [emails.slice(i, i + 500)]))
+      .forEach((r) => emailOwner.set(r.cspc_email.toLowerCase(), r.student_id));
+  }
+  const fileEmail = new Map();
+  const rows = [];
+  for (const r of parsed.rows) {
+    const owner = r.cspc_email && emailOwner.get(r.cspc_email);
+    if (r.cspc_email && ((owner && owner !== r.student_id) || (fileEmail.has(r.cspc_email) && fileEmail.get(r.cspc_email) !== r.student_id))) {
+      errors.push({ line: r.line, msg: 'This email already belongs to another Student ID.' });
+      continue;
+    }
+    if (r.cspc_email) fileEmail.set(r.cspc_email, r.student_id);
+    const old = existing.get(r.student_id);
+    let action = 'new';
+    const changed = [];
+    if (old) {
+      for (const f of ['department', 'course', 'year_level', 'block', 'academic_year']) {
+        if (r[f] && (old[f] || '') !== r[f]) changed.push(f);
+      }
+      if (!old.account_id && old.full_name !== r.full_name) changed.push('full_name');
+      if (r.cspc_email && !old.cspc_email) changed.push('cspc_email');
+      action = changed.length ? 'update' : 'same';
+    }
+    rows.push(Object.assign({}, r, { action, changed }));
+  }
+  const counts = { new: 0, update: 0, same: 0 };
+  rows.forEach((r) => { counts[r.action]++; });
+
+  sweepImports();
+  const token = crypto.randomBytes(16).toString('hex');
+  fs.writeFileSync(path.join(IMPORT_DIR, token + '.json'), JSON.stringify({ file: req.file.originalname, rows, errors, counts }));
+  req.session.importToken = token;
+  res.redirect('/admin/student-database/import/' + token);
+});
+
+function loadStaged(req, token) {
+  if (!/^[a-f0-9]{32}$/.test(String(token)) || req.session.importToken !== token) return null;
+  try { return JSON.parse(fs.readFileSync(path.join(IMPORT_DIR, token + '.json'), 'utf8')); } catch (e) { return null; }
+}
+
+app.get('/admin/student-database/import/:token', requireAuth, (req, res) => {
+  const staged = loadStaged(req, req.params.token);
+  if (!staged) { setFlash(req, 'error', 'That import preview has expired. Please upload the file again.'); return res.redirect('/admin/student-database'); }
+  res.render('admin/student-import', {
+    title: 'Student Database', token: req.params.token, staged,
+    preview: staged.rows.filter((r) => r.action !== 'same').slice(0, 100)
+  });
+});
+
+app.post('/admin/student-database/import/:token/confirm', requireAuth, async (req, res) => {
+  const staged = loadStaged(req, req.params.token);
+  if (!staged) { setFlash(req, 'error', 'That import preview has expired. Please upload the file again.'); return res.redirect('/admin/student-database'); }
+  const conn = await db.pool.getConnection();
+  let added = 0, updated = 0;
+  try {
+    await conn.beginTransaction();
+    for (const r of staged.rows) {
+      if (r.action === 'new') {
+        await conn.query(
+          `INSERT INTO student_records (full_name, student_id, cspc_email, department, course, year_level, block, academic_year, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Active')`,
+          [r.full_name, r.student_id, r.cspc_email || null, r.department || null, r.course || null, r.year_level || null, r.block || null, r.academic_year || null]
+        );
+        added++;
+      } else if (r.action === 'update') {
+        // Blank cells in the file never erase existing data; names only change before the student registers.
+        await conn.query(
+          `UPDATE student_records r LEFT JOIN students s ON s.record_id = r.id SET
+             r.department = COALESCE(NULLIF(?, ''), r.department),
+             r.course = COALESCE(NULLIF(?, ''), r.course),
+             r.year_level = COALESCE(NULLIF(?, ''), r.year_level),
+             r.block = COALESCE(NULLIF(?, ''), r.block),
+             r.academic_year = COALESCE(NULLIF(?, ''), r.academic_year),
+             r.cspc_email = COALESCE(r.cspc_email, NULLIF(?, '')),
+             r.full_name = IF(s.id IS NULL, ?, r.full_name),
+             r.updated_at = UTC_TIMESTAMP()
+           WHERE r.student_id = ?`,
+          [r.department, r.course, r.year_level, r.block, r.academic_year, r.cspc_email, r.full_name, r.student_id]
+        );
+        updated++;
+      }
+    }
+    await conn.commit();
+  } catch (e) {
+    await conn.rollback();
+    console.error('Student import failed:', e.message);
+    setFlash(req, 'error', 'The import failed and nothing was saved. Please check the file and try again.');
+    return res.redirect('/admin/student-database');
+  } finally { conn.release(); }
+  try { fs.unlinkSync(path.join(IMPORT_DIR, req.params.token + '.json')); } catch (e) { /* ignore */ }
+  delete req.session.importToken;
+  setFlash(req, 'success', `Import complete: ${added} added, ${updated} updated, ${staged.counts.same} unchanged.`);
+  res.redirect('/admin/student-database');
+});
+
+app.post('/admin/student-database/import/:token/cancel', requireAuth, (req, res) => {
+  if (loadStaged(req, req.params.token)) { try { fs.unlinkSync(path.join(IMPORT_DIR, req.params.token + '.json')); } catch (e) { /* ignore */ } }
+  delete req.session.importToken;
+  res.redirect('/admin/student-database');
+});
+
+// =====================================================
 // 404
 // =====================================================
 app.use((req, res) => {
-  res.status(404).render('404', { title: 'Not Found' });
+  res.status(404).render('404', { title: 'Page Not Found', reqPath: String(req.originalUrl || '').split('?')[0].slice(0, 120) });
 });
 
 // Any error thrown in a route ends up here instead of hanging the request.

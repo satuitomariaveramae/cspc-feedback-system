@@ -1,0 +1,93 @@
+<%- include('../partials/dash-open', { active: 'studentdb' }) %>
+
+      <div class="dash-head">
+        <div>
+          <h1>Student Database</h1>
+          <p>The official list from the school. Students can only register if their Student ID and name are here.</p>
+        </div>
+      </div>
+
+      <div class="stu-stats" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+        <div class="dash-card stu-stat"><span>Students in database</span><strong><%= stats.total %></strong></div>
+        <div class="dash-card stu-stat"><span>Registered</span><strong><%= stats.registered %></strong></div>
+      </div>
+
+      <section class="dash-card sdb-import">
+        <form action="/admin/student-database/import" method="POST" enctype="multipart/form-data" style="display:contents">
+          <p>Import an .xlsx or .csv file. Columns: Student ID, Name (or Last Name + First Name + Middle Name), Department, Course, Year Level, Block, Academic Year, and optionally CSPC Email. You will see a preview before anything is saved.</p>
+          <input type="file" name="file" accept=".xlsx,.csv" required>
+          <button type="submit" class="dash-btn-blue">Upload &amp; Preview</button>
+        </form>
+      </section>
+
+      <section class="dash-card dash-filter-card">
+        <form action="/admin/student-database" method="GET" class="dash-filter-form sdb-filter-form">
+          <div class="dash-field dash-field-search">
+            <label for="q">Search</label>
+            <input type="text" id="q" name="q" value="<%= filters.q %>" placeholder="Name, Student ID, department, or course...">
+          </div>
+          <div class="dash-field">
+            <label for="reg">Registration</label>
+            <div class="select">
+              <select id="reg" name="reg">
+                <option value="">All</option>
+                <option value="yes" <%= filters.reg === 'yes' ? 'selected' : '' %>>Registered</option>
+                <option value="no" <%= filters.reg === 'no' ? 'selected' : '' %>>Not registered</option>
+              </select>
+            </div>
+          </div>
+          <div class="dash-filter-actions">
+            <button type="submit" class="dash-btn-blue">Filter</button>
+            <a href="/admin/student-database" class="dash-btn-ghost">Reset</a>
+          </div>
+        </form>
+      </section>
+
+      <section class="dash-card dash-table-card">
+        <div class="dash-table-wrap">
+          <table class="dash-table stu-table">
+            <thead>
+              <tr>
+                <th>Full Name</th><th>Student ID</th><th>Department</th><th>Course</th><th>Year &amp; Block</th><th>Academic Year</th><th>Account</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% records.forEach(r => { %>
+                <tr>
+                  <td class="subject stu-name"><%= r.full_name %></td>
+                  <td class="nowrap ticket"><%= r.student_id %></td>
+                  <td><%= r.department || '\u2014' %></td>
+                  <td><%= r.course || '\u2014' %></td>
+                  <td class="nowrap"><%= yearBlock(r) || '\u2014' %></td>
+                  <td class="nowrap"><%= r.academic_year || '\u2014' %></td>
+                  <td class="nowrap">
+                    <% if (r.account_id) { %>
+                      <span class="dash-badge st-in-review"><span class="b-dot"></span>Registered</span>
+                    <% } else { %>
+                      <span class="dash-badge st-pending"><span class="b-dot"></span>Not yet</span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+              <% if (records.length === 0) { %>
+                <tr><td colspan="7" class="dash-empty"><%= (filters.q || filters.reg) ? 'No students match your filters.' : 'The Student Database is empty. Import the school\u2019s list to begin.' %></td></tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+        <% if (pages > 1) {
+             const qs = (p) => '/admin/student-database?' + new URLSearchParams(Object.assign({}, filters.q ? { q: filters.q } : {}, filters.reg ? { reg: filters.reg } : {}, { page: p })).toString();
+        %>
+          <div class="stu-pager">
+            <span>Showing <%= (page - 1) * pageSize + 1 %>&ndash;<%= Math.min(page * pageSize, total) %> of <%= total %></span>
+            <div>
+              <% if (page > 1) { %><a href="<%= qs(page - 1) %>" class="dash-btn-ghost">Previous</a><% } %>
+              <span class="stu-page">Page <%= page %> of <%= pages %></span>
+              <% if (page < pages) { %><a href="<%= qs(page + 1) %>" class="dash-btn-ghost">Next</a><% } %>
+            </div>
+          </div>
+        <% } %>
+      </section>
+
+      <script src="/js/select.js"></script>
+<%- include('../partials/dash-close') %>

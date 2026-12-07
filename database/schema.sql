@@ -43,19 +43,22 @@ CREATE TABLE IF NOT EXISTS feedbacks (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------------------------------------------------------------------
--- Student Records: the OFFICIAL list maintained by the administrator.
--- A student can only register if their Full Name, Student ID and CSPC
--- Email exactly match one of these records.
+-- Student Database: the OFFICIAL list imported by the administrator.
+-- A student can only register if their Student ID and Full Name match one
+-- of these records. The CSPC email is optional here and is filled in when
+-- the student registers.
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS student_records (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   full_name VARCHAR(150) NOT NULL,
   student_id VARCHAR(20) NOT NULL,
-  cspc_email VARCHAR(255) NOT NULL,
-  status VARCHAR(10) NOT NULL DEFAULT 'Active',
+  cspc_email VARCHAR(255) NULL,
+  department VARCHAR(150) NULL,
   course VARCHAR(150) NULL,
   year_level VARCHAR(30) NULL,
-  section VARCHAR(30) NULL,
+  block VARCHAR(30) NULL,
+  academic_year VARCHAR(20) NULL,
+  status VARCHAR(10) NOT NULL DEFAULT 'Active',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -64,11 +67,12 @@ CREATE TABLE IF NOT EXISTS student_records (
   KEY idx_student_records_name (full_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Registered student accounts. One account per official record; the UNIQUE
--- keys below are the database-level guard against duplicate registrations.
+-- Registered student accounts. Anyone with a valid CSPC email can register after
+-- verifying it with an emailed OTP. The UNIQUE keys below are the database-level
+-- guard against duplicate registrations. (record_id is no longer used.)
 CREATE TABLE IF NOT EXISTS students (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  record_id INT UNSIGNED NOT NULL,
+  record_id INT UNSIGNED NULL,
   full_name VARCHAR(150) NOT NULL,
   student_id VARCHAR(20) NOT NULL,
   cspc_email VARCHAR(255) NOT NULL,
@@ -83,8 +87,7 @@ CREATE TABLE IF NOT EXISTS students (
   PRIMARY KEY (id),
   UNIQUE KEY uq_students_record (record_id),
   UNIQUE KEY uq_students_sid (student_id),
-  UNIQUE KEY uq_students_email (cspc_email),
-  CONSTRAINT fk_students_record FOREIGN KEY (record_id) REFERENCES student_records (id) ON DELETE RESTRICT
+  UNIQUE KEY uq_students_email (cspc_email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Files sent with a feedback entry (stored on disk under /uploads, never in /public).
@@ -99,4 +102,29 @@ CREATE TABLE IF NOT EXISTS feedback_attachments (
   PRIMARY KEY (id),
   UNIQUE KEY uq_attach_stored (stored_name),
   KEY idx_attach_feedback (feedback_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Pending registrations: the details a student typed, held until the 6-digit code
+-- emailed to their CSPC address is entered. The account is created only after
+-- that. One pending row per email; asking for a new code replaces it.
+CREATE TABLE IF NOT EXISTS student_signup_otps (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  cspc_email VARCHAR(255) NOT NULL,
+  full_name VARCHAR(150) NOT NULL,
+  student_id VARCHAR(20) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  otp_hash VARCHAR(64) NOT NULL,
+  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  expires_at DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_signup_otps_email (cspc_email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Bell notifications a student has already clicked (one row per ticket; a newer update on the ticket shows again).
+CREATE TABLE IF NOT EXISTS student_notif_read (
+  student_id INT UNSIGNED NOT NULL,
+  feedback_id INT UNSIGNED NOT NULL,
+  seen_updated_at DATETIME NOT NULL,
+  PRIMARY KEY (student_id, feedback_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

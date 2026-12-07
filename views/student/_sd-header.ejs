@@ -2,10 +2,6 @@
   const _parts = String(student.full_name || 'S').trim().split(/\s+/);
   const _initials = ((_parts[0] || 'S')[0] + (_parts.length > 1 ? _parts[_parts.length - 1][0] : '')).toUpperCase();
   const _avatarUrl = student.avatar_url || '';
-  // "BS Information Technology" -> BSIT, "Bachelor of Science in Information Technology" -> BSIT.
-  // Words already written in capitals (BS, BSc-style codes) are kept whole; filler words are skipped.
-  const _prog = String(student.course || '').split(/[\s,]+/).filter(function (w) { return w && !/^(of|in|and|the|major|with|for)$/i.test(w); })
-    .map(function (w) { return /^[A-Z]{2,}$/.test(w) ? w : w[0].toUpperCase(); }).join('');
   const _act = (typeof sdActive !== 'undefined') ? sdActive : '';
   const _notif = (typeof sdNotif !== 'undefined' && sdNotif) ? sdNotif : [];
 %>
@@ -29,7 +25,7 @@
       <div class="sd-notif" id="sdNotif">
         <button type="button" class="sd-icon-btn" id="sdBell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
           <%- sdIcon('bell', 20) %>
-          <% if (_notif.length) { %><span class="sd-badge"><%= _notif.length %></span><% } %>
+          <% if (_notif.length) { %><span class="sd-badge" id="sdBadge"><%= _notif.length %></span><% } %>
         </button>
         <div class="sd-notif-panel" id="sdNotifPanel" hidden>
           <div class="sd-notif-head">Updates on your tickets</div>
@@ -38,7 +34,7 @@
           <% } else { %>
             <ul>
               <% _notif.forEach(function (n) { %>
-                <li><a href="/student/track?ticket=<%= n.id %>">
+                <li><a href="/student/track?ticket=<%= n.id %>" data-notif="<%= n.id %>">
                   <span class="sd-notif-top"><b><%= n.ticket_no %></b><em><%= n.text %></em></span>
                   <span class="sd-notif-sub"><%= n.subject %></span>
                   <span class="sd-notif-time"><%= n.ago %></span>
@@ -56,7 +52,7 @@
           <span class="sd-avatar" id="sdHdrAvatar" aria-hidden="true"><% if (_avatarUrl) { %><img src="<%= _avatarUrl %>" alt=""><% } else { %><%= _initials %><% } %></span>
           <span class="sd-profile-meta">
             <span class="sd-profile-name"><span id="sdHdrName"><%= student.full_name %></span> <span class="sd-profile-chev" aria-hidden="true">&#9660;</span></span>
-            <span class="sd-profile-role">Student<% if (_prog) { %> &middot; <span id="sdHdrProg"><%= _prog %></span><% } %></span>
+            <span class="sd-profile-role">Student<span id="sdHdrProgWrap"<%= student.course_abbr ? '' : ' hidden' %>> &middot; <span id="sdHdrProg"><%= student.course_abbr || '' %></span></span></span>
           </span>
         </button>
         <div class="sd-profile-menu" id="sdProfileMenu" role="menu" hidden>

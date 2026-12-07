@@ -16,8 +16,6 @@
       check: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
       verified: '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.6 14.4-3.8-3.8 1.4-1.4 2.4 2.4 5.2-5.2 1.4 1.4Z"/></svg>'
     };
-    const _sub = [profile.course, profile.yearLevel].filter(Boolean).join(' \u00b7 ');
-    const _none = 'Not on record';
   %>
 
   <main class="pf-main" id="pfMain">
@@ -31,8 +29,8 @@
         <div class="pf-avatar" id="pfIdAvatar" aria-hidden="true"><% if (profile.avatarUrl) { %><img src="<%= profile.avatarUrl %>" alt=""><% } else { %><%= profile.initials %><% } %></div>
         <div class="pf-id-text">
           <h2 id="pfIdName"><%= profile.fullName %></h2>
-          <% if (_sub) { %><p><%= _sub %></p><% } %>
-          <span class="pf-verified"><%- _ico.verified %> Verified Student Account</span>
+          <p class="pf-id-sub" id="pfIdSub"><%= ['Student', profile.courseAbbr, profile.yearLevel].filter(Boolean).join(' \u00b7 ') %></p>
+          <span class="pf-verified"><%- _ico.verified %> Verified Email</span>
         </div>
         <div class="pf-id-actions">
           <button type="button" class="pf-btn pf-btn-ghost" id="pfPwOpen"><%- _ico.key %> Change Password</button>
@@ -47,19 +45,19 @@
           <p class="pf-sub">Your personal and academic details.</p>
 
           <div class="pf-grid">
-            <div class="pf-field"><label for="f-name">FULL NAME <%- _ico.lock %></label><input id="f-name" type="text" value="<%= profile.fullName %>" readonly tabindex="-1"></div>
-            <div class="pf-field"><label for="f-sid">STUDENT ID <%- _ico.lock %></label><input id="f-sid" type="text" value="<%= profile.studentId %>" readonly tabindex="-1"></div>
-            <div class="pf-field"><label for="f-course">COURSE / PROGRAM <%- _ico.lock %></label><input id="f-course" type="text" value="<%= profile.course || _none %>" readonly tabindex="-1"></div>
-            <div class="pf-field"><label for="f-year">YEAR LEVEL <%- _ico.lock %></label><input id="f-year" type="text" value="<%= profile.yearLevel || _none %>" readonly tabindex="-1"></div>
-            <div class="pf-field"><label for="f-section">SECTION <%- _ico.lock %></label><input id="f-section" type="text" value="<%= profile.section || _none %>" readonly tabindex="-1"></div>
+            <div class="pf-field"><label for="f-name">FULL NAME</label><input id="f-name" type="text" value="<%= profile.fullName %>" readonly tabindex="-1"></div>
+            <div class="pf-field"><label for="f-sid">STUDENT ID</label><input id="f-sid" type="text" value="<%= profile.studentId %>" readonly tabindex="-1"></div>
             <div class="pf-field"><label for="f-email">EMAIL ADDRESS <%- _ico.lock %></label><input id="f-email" type="text" value="<%= profile.email %>" readonly tabindex="-1"></div>
+            <div class="pf-field"><label for="f-college">COLLEGE / DEPARTMENT</label><input id="f-college" type="text" value="<%= profile.collegeLabel %>" placeholder="Not set yet" readonly tabindex="-1" title="<%= profile.collegeLabel %>"></div>
+            <div class="pf-field"><label for="f-course">COURSE / PROGRAM</label><input id="f-course" type="text" value="<%= profile.course %>" placeholder="Not set yet" readonly tabindex="-1" title="<%= profile.course %>"></div>
+            <div class="pf-field"><label for="f-year">YEAR LEVEL</label><input id="f-year" type="text" value="<%= profile.yearLevel %>" placeholder="Not set yet" readonly tabindex="-1"></div>
+            <div class="pf-field"><label for="f-section">BLOCK</label><input id="f-section" type="text" value="<%= profile.section %>" placeholder="Not set yet" readonly tabindex="-1"></div>
             <div class="pf-field">
               <label for="f-contact">CONTACT NUMBER</label>
               <input id="f-contact" name="contact" type="tel" inputmode="tel" maxlength="30" placeholder="Add your mobile number" value="<%= profile.contact %>" readonly tabindex="-1">
             </div>
           </div>
 
-          <p class="pf-note"><span class="pf-note-lock"><%- _ico.lock.replace('width="11" height="11"', 'width="12" height="12"') %></span> Locked fields are verified by the school and can&rsquo;t be edited. Use Edit Profile to update your photo and contact number.</p>
         </section>
       </div>
 
@@ -81,40 +79,54 @@
             <div class="pf-m-avatar" id="pfEditAvatar" aria-hidden="true"></div>
             <div class="pf-m-photo-text">
               <h3 id="pfPhotoTitle">Profile Picture</h3>
+              <p>Any image format &middot; up to 10 MB</p>
               <input type="file" id="pfAvatarInput" name="avatar" accept="image/*" hidden>
-              <button type="button" class="pf-btn pf-btn-ghost pf-m-upload" id="pfUploadBtn"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg> Upload Photo</button>
+              <div class="pf-m-photo-btns">
+                <button type="button" class="pf-btn pf-btn-ghost pf-m-upload" id="pfUploadBtn"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg> Upload Photo</button>
+                <button type="button" class="pf-btn pf-btn-ghost pf-m-upload pf-m-remove" id="pfRemoveBtn" hidden>Remove Photo</button>
+              </div>
               <small class="pf-err" id="err-avatar" role="alert" hidden></small>
             </div>
           </section>
 
-          <!-- 2. Personal information -->
+          <!-- 2. Personal information (read-only) -->
           <section class="pf-m-sec" aria-labelledby="pfPersTitle">
-            <h3 class="pf-m-h" id="pfPersTitle">Personal Information</h3>
-            <div class="pf-m-grid">
-              <div class="pf-field pf-span2 pf-locked"><label for="e-first">First Name <%- _ico.lock %></label><input id="e-first" name="first_name" type="text" readonly tabindex="-1"></div>
-              <div class="pf-field pf-locked"><label for="e-middle">Middle Name <%- _ico.lock %></label><input id="e-middle" name="middle_name" type="text" readonly tabindex="-1"></div>
-              <div class="pf-field pf-locked"><label for="e-last">Last Name <%- _ico.lock %></label><input id="e-last" name="last_name" type="text" readonly tabindex="-1"></div>
-            </div>
-          </section>
-
-          <!-- 3. Academic information (locked) -->
-          <section class="pf-m-sec" aria-labelledby="pfAcadTitle">
             <div class="pf-m-h-row">
-              <h3 class="pf-m-h" id="pfAcadTitle">Academic Information</h3>
-              <span class="pf-verified pf-verified-sm"><%- _ico.verified %> Verified</span>
+              <h3 class="pf-m-h" id="pfPersTitle">Personal Information</h3>
             </div>
             <div class="pf-m-grid">
-              <div class="pf-field pf-locked"><label for="a-course">Course / Program <%- _ico.lock %></label><input id="a-course" type="text" value="<%= profile.course || _none %>" readonly tabindex="-1"></div>
-              <div class="pf-field pf-locked"><label for="a-year">Year Level <%- _ico.lock %></label><input id="a-year" type="text" value="<%= profile.yearLevel || _none %>" readonly tabindex="-1"></div>
-              <div class="pf-field pf-locked"><label for="a-section">Section <%- _ico.lock %></label><input id="a-section" type="text" value="<%= profile.section || _none %>" readonly tabindex="-1"></div>
+              <div class="pf-field pf-span2"><label for="e-first">First Name <i class="pf-req">*</i></label><input id="e-first" name="first_name" type="text" maxlength="80" autocomplete="off"><small class="pf-err" id="err-first_name" role="alert" hidden></small></div>
+              <div class="pf-field"><label for="e-middle">Middle Name <span class="pf-opt">Optional</span></label><input id="e-middle" name="middle_name" type="text" maxlength="80" autocomplete="off"><small class="pf-err" id="err-middle_name" role="alert" hidden></small></div>
+              <div class="pf-field"><label for="e-last">Last Name <i class="pf-req">*</i></label><input id="e-last" name="last_name" type="text" maxlength="80" autocomplete="off"><small class="pf-err" id="err-last_name" role="alert" hidden></small></div>
+              <div class="pf-field"><label for="e-sid">Student ID <i class="pf-req">*</i></label><input id="e-sid" name="student_id" type="text" maxlength="20" value="<%= profile.studentId %>" autocomplete="off"><small class="pf-err" id="err-student_id" role="alert" hidden></small></div>
               <div class="pf-field pf-locked"><label for="a-email">Email Address <%- _ico.lock %></label><input id="a-email" type="text" value="<%= profile.email %>" readonly tabindex="-1"></div>
             </div>
           </section>
 
-          <!-- 4. Contact information -->
-          <section class="pf-m-sec" aria-labelledby="pfContTitle">
-            <h3 class="pf-m-h" id="pfContTitle">Contact Information</h3>
+          <!-- 3. Editable information -->
+          <section class="pf-m-sec" aria-labelledby="pfEditInfoTitle">
+            <h3 class="pf-m-h" id="pfEditInfoTitle">Editable Information</h3>
             <div class="pf-m-grid">
+              <div class="pf-field pf-span2">
+                <label for="e-college">College / Department <i class="pf-req">*</i></label>
+                <div class="pf-cb" id="cb-college"><input id="e-college" type="text" role="combobox" aria-expanded="false" aria-controls="cb-college-list" aria-autocomplete="list" placeholder="Select your college" autocomplete="off"><svg class="pf-cb-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><ul class="pf-cb-list" id="cb-college-list" role="listbox" hidden></ul></div>
+                <small class="pf-err" id="err-college" role="alert" hidden></small>
+              </div>
+              <div class="pf-field pf-span2">
+                <label for="e-course">Course / Program <i class="pf-req">*</i></label>
+                <div class="pf-cb" id="cb-course"><input id="e-course" type="text" role="combobox" aria-expanded="false" aria-controls="cb-course-list" aria-autocomplete="list" placeholder="Select a college first" autocomplete="off" disabled><svg class="pf-cb-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><ul class="pf-cb-list" id="cb-course-list" role="listbox" hidden></ul></div>
+                <small class="pf-err" id="err-course" role="alert" hidden></small>
+              </div>
+              <div class="pf-field">
+                <label for="e-year">Year Level <i class="pf-req">*</i></label>
+                <div class="pf-cb" id="cb-year"><input id="e-year" type="text" role="combobox" aria-expanded="false" aria-controls="cb-year-list" aria-autocomplete="list" placeholder="Select year level" autocomplete="off"><svg class="pf-cb-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><ul class="pf-cb-list" id="cb-year-list" role="listbox" hidden></ul></div>
+                <small class="pf-err" id="err-year_level" role="alert" hidden></small>
+              </div>
+              <div class="pf-field">
+                <label for="e-section">Block <span class="pf-opt">Optional</span></label>
+                <input id="e-section" name="section" type="text" maxlength="30" placeholder="e.g. D" autocomplete="off">
+                <small class="pf-err" id="err-section" role="alert" hidden></small>
+              </div>
               <div class="pf-field pf-span2"><label for="e-contact">Contact Number <i class="pf-req">*</i></label><input id="e-contact" name="contact" type="tel" inputmode="tel" maxlength="30" placeholder="Enter your number" autocomplete="tel"><small class="pf-err" id="err-contact" role="alert" hidden></small></div>
             </div>
           </section>
@@ -136,8 +148,9 @@
       <form id="pfPwForm" autocomplete="off" novalidate>
         <div class="pf-field"><label for="pw-current">CURRENT PASSWORD</label><input id="pw-current" name="current_password" type="password" autocomplete="current-password" maxlength="72"><small class="pf-err" id="err-current_password" role="alert" hidden></small></div>
         <div class="pf-field"><label for="pw-new">NEW PASSWORD</label><input id="pw-new" name="password" type="password" autocomplete="new-password" maxlength="72"><small class="pf-err" id="err-password" role="alert" hidden></small></div>
+        <div class="pf-meter" id="pfPwMeter" data-level="0"><div class="pf-meter-head"><span>Password Strength</span><strong id="pfPwLabel" aria-live="polite"></strong></div><div class="pf-meter-bar" role="progressbar" aria-label="Password strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pfPwBar"><i id="pfPwFill"></i></div><ul class="pf-meter-reqs"><li data-req="len"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i> At least 8 characters</li><li data-req="case"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i> Lowercase and Uppercase letter</li><li data-req="num"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i> At least 1 number</li><li data-req="sym"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i> At least 1 symbol</li></ul></div>
         <div class="pf-field"><label for="pw-confirm">CONFIRM NEW PASSWORD</label><input id="pw-confirm" name="confirm_password" type="password" autocomplete="new-password" maxlength="72"><small class="pf-err" id="err-confirm_password" role="alert" hidden></small></div>
-        <p class="pf-hint">At least 8 characters with upper and lower case letters, a number and a symbol.</p>
+        <p class="pf-match" id="pfPwMatch" hidden></p>
         <div class="sd-modal-actions">
           <button type="button" class="sd-modal-cancel" id="pfPwCancel">Cancel</button>
           <button type="submit" class="pf-modal-save" id="pfPwSave">Update Password</button>
@@ -158,7 +171,8 @@
   <div class="pf-toast" id="pfToast" role="status" aria-live="polite" hidden></div>
 
   <script src="/js/student-dash.js"></script>
-  <script>window.__PF = <%- JSON.stringify({ firstName: profile.firstName, middleName: profile.middleName, lastName: profile.lastName, contact: profile.contact, initials: profile.initials, avatarUrl: profile.avatarUrl }).replace(/</g, '\\u003c') %>;</script>
+  <script>window.__PF = <%- JSON.stringify({ firstName: profile.firstName, middleName: profile.middleName, lastName: profile.lastName, contact: profile.contact, studentId: profile.studentId, initials: profile.initials, avatarUrl: profile.avatarUrl, college: profile.college, collegeLabel: profile.collegeLabel, course: profile.course, courseAbbr: profile.courseAbbr, yearLevel: profile.yearLevel, section: profile.section }).replace(/</g, '\\u003c') %>;
+  window.__PROGRAMS = <%- JSON.stringify(programs).replace(/</g, '\\u003c') %>;</script>
   <script src="/js/profile.js"></script>
 </body>
 </html>

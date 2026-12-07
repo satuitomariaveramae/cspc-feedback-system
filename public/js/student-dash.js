@@ -38,6 +38,21 @@
       panel.hidden = !open;
       bell.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
+    // Clicking a notification marks it as read (it disappears from the bell and the badge count drops), then opens the ticket.
+    panel.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[data-notif]');
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+      e.preventDefault();
+      // Remove it right away (also from the page the Back button returns to) and lower the badge count.
+      var li = a.closest('li'); if (li) li.remove();
+      var badge = $('#sdBadge');
+      if (badge) { var left = panel.querySelectorAll('a[data-notif]').length; if (left > 0) badge.textContent = left; else badge.remove(); }
+      var go = function () { window.location.href = a.getAttribute('href'); }, done = false;
+      var once = function () { if (!done) { done = true; go(); } };
+      setTimeout(once, 1500);
+      fetch('/student/notifications/' + encodeURIComponent(a.getAttribute('data-notif')) + '/read', { method: 'POST', credentials: 'same-origin' }).then(once, once);
+    });
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted) window.location.reload(); });   // Back button: show the fresh bell
     document.addEventListener('click', function (e) { if (!panel.contains(e.target)) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   }

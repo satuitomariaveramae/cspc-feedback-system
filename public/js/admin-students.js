@@ -10,10 +10,7 @@
   var f = {
     name: document.getElementById('sf_full_name'),
     sid: document.getElementById('sf_student_id'),
-    email: document.getElementById('sf_cspc_email'),
-    course: document.getElementById('sf_course'),
-    year: document.getElementById('sf_year_level'),
-    section: document.getElementById('sf_section')
+    email: document.getElementById('sf_cspc_email')
   };
 
   function openStudent(mode, id, vals, registered) {
@@ -27,9 +24,6 @@
     f.name.value = vals.full_name || '';
     f.sid.value = vals.student_id || '';
     f.email.value = vals.cspc_email || '';
-    f.course.value = vals.course || '';
-    f.year.value = vals.year_level || '';
-    f.section.value = vals.section || '';
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
     f.name.focus();
   }
@@ -39,7 +33,7 @@
   });
   document.querySelectorAll('.stu-edit').forEach(function (b) {
     b.addEventListener('click', function () {
-      openStudent('edit', b.dataset.id, { full_name: b.dataset.name, student_id: b.dataset.sid, cspc_email: b.dataset.email, course: b.dataset.course, year_level: b.dataset.year, section: b.dataset.section }, !!b.dataset.registered);
+      openStudent('edit', b.dataset.id, { full_name: b.dataset.name, student_id: b.dataset.sid, cspc_email: b.dataset.email }, !!b.dataset.registered);
     });
   });
   document.getElementById('studentCancel').addEventListener('click', function () { dlg.close(); });

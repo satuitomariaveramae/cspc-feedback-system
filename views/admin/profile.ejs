@@ -1,0 +1,121 @@
+<%
+  const _ico = {
+    lock: '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 0 1 4 0v2h-4Z"/></svg>',
+    key: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M16 7l3 3M14 9l2 2"/></svg>',
+    edit: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    camera: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3Z"/><circle cx="12" cy="13" r="3.5"/></svg>'
+  };
+  const extraHead = '<link rel="stylesheet" href="/vendor/fonts/jakarta/index.css">\n  <link rel="stylesheet" href="/css/profile.css">\n  <link rel="stylesheet" href="/css/admin-profile.css">';
+%>
+<%- include('../partials/dash-open', { active: 'profile', pendingCount: pendingCount, extraHead: extraHead }) %>
+
+      <div class="apf">
+        <section class="v2-welcome v2-welcome-block apf-head">
+          <h1>Admin Profile</h1>
+        </section>
+
+        <!-- Identity card -->
+        <section class="pf-card pf-identity" aria-label="Profile summary">
+          <div class="apf-avatar-wrap">
+            <div class="pf-avatar" id="pfIdAvatar" aria-hidden="true"><% if (profile.avatarUrl) { %><img src="<%= profile.avatarUrl %>" alt=""><% } else { %><%= profile.initials %><% } %></div>
+            <button type="button" class="apf-cam" id="pfCam" aria-label="Change profile photo"><%- _ico.camera %></button>
+          </div>
+          <div class="pf-id-text">
+            <h2 id="pfIdName"><%= profile.displayName %></h2>
+            <p class="pf-id-sub"><%= profile.roleLabel %></p>
+          </div>
+          <div class="pf-id-actions">
+            <button type="button" class="pf-btn pf-btn-ghost" id="pfPwOpen"><%- _ico.key %> Change Password</button>
+            <button type="button" class="pf-btn pf-btn-primary" id="pfEdit"><span class="pf-btn-ico"><%- _ico.edit %></span><span>Edit Profile</span></button>
+          </div>
+        </section>
+
+        <!-- Administrator information -->
+        <section class="pf-card pf-section" aria-labelledby="pfInfoTitle">
+          <h2 id="pfInfoTitle">Administrator Information</h2>
+          <p class="pf-sub">Your account and office details.</p>
+
+          <div class="pf-grid pf-grid-2">
+            <div class="pf-field"><label for="f-user">USERNAME</label><input id="f-user" type="text" value="<%= profile.username %>" readonly tabindex="-1"></div>
+            <div class="pf-field"><label for="f-email">EMAIL ADDRESS <%- _ico.lock %></label><input id="f-email" type="text" value="<%= profile.email %>" readonly tabindex="-1" title="<%= profile.email %>"></div>
+            <div class="pf-field pf-span2"><label for="f-office">OFFICE</label><input id="f-office" type="text" value="<%= profile.office %>" readonly tabindex="-1" title="<%= profile.office %>"></div>
+            <div class="pf-field"><label for="f-role">ACCOUNT ROLE <%- _ico.lock %></label><input id="f-role" type="text" value="<%= profile.roleLabel %>" readonly tabindex="-1"></div>
+            <div class="pf-field"><label for="f-status">ACCOUNT STATUS <%- _ico.lock %></label><input id="f-status" type="text" value="<%= profile.status %>" readonly tabindex="-1"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Edit Profile modal -->
+      <div class="pf-overlay" id="pfEditModal" hidden>
+        <div class="pf-modal apf-modal" role="dialog" aria-modal="true" aria-labelledby="pfEditTitle">
+          <form id="pfEditForm" autocomplete="off" novalidate enctype="multipart/form-data">
+            <header class="pf-m-head">
+              <h2 id="pfEditTitle">Edit Profile</h2>
+              <button type="button" class="pf-m-x" id="pfEditX" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </header>
+            <div class="pf-m-body">
+              <section class="pf-m-sec pf-m-photo" aria-labelledby="pfPhotoTitle">
+                <div class="pf-m-avatar" id="pfEditAvatar" aria-hidden="true"></div>
+                <div class="pf-m-photo-text">
+                  <h3 id="pfPhotoTitle">Profile Photo</h3>
+                  <input type="file" id="pfAvatarInput" name="avatar" accept="image/*" hidden>
+                  <div class="pf-m-photo-btns">
+                    <button type="button" class="pf-btn pf-btn-ghost pf-m-upload" id="pfUploadBtn">Upload Photo</button>
+                    <button type="button" class="pf-btn pf-btn-ghost pf-m-upload pf-m-remove" id="pfRemoveBtn" hidden>Remove Photo</button>
+                  </div>
+                  <small class="pf-err" id="err-avatar" role="alert" hidden></small>
+                </div>
+              </section>
+              <section class="pf-m-sec" aria-labelledby="pfDetailsTitle">
+                <h3 class="pf-m-h" id="pfDetailsTitle">Profile Details</h3>
+                <div class="pf-m-grid">
+                  <div class="pf-field pf-span2"><label for="e-name">Display Name</label><input id="e-name" name="display_name" type="text" maxlength="60" autocomplete="off"><small class="pf-err" id="err-display_name" role="alert" hidden></small></div>
+                  <div class="pf-field pf-locked pf-span2"><label for="e-role">Account Role <%- _ico.lock %></label><input id="e-role" type="text" value="<%= profile.roleLabel %>" readonly tabindex="-1"></div>
+                </div>
+              </section>
+            </div>
+            <footer class="pf-m-foot">
+              <button type="button" class="pf-btn pf-btn-ghost" id="pfEditCancel">Cancel</button>
+              <button type="submit" class="pf-btn pf-btn-primary" id="pfEditSave">Save Changes</button>
+            </footer>
+          </form>
+        </div>
+      </div>
+
+      <!-- Change Password modal -->
+      <div class="pf-overlay" id="pfPwModal" hidden>
+        <div class="pf-modal apf-modal apf-pw" role="dialog" aria-modal="true" aria-labelledby="pfPwTitle">
+          <form id="pfPwForm" autocomplete="off" novalidate>
+            <header class="pf-m-head">
+              <h2 id="pfPwTitle">Change Password</h2>
+              <button type="button" class="pf-m-x" id="pfPwX" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </header>
+            <div class="pf-m-body">
+              <div class="apf-pw-fields">
+                <div class="pf-field"><label for="pw-current">CURRENT PASSWORD</label><div class="apf-pwbox"><input id="pw-current" name="current_password" type="password" autocomplete="current-password" maxlength="72"><button type="button" class="apf-eye" data-target="pw-current" aria-label="Show password" aria-pressed="false"><svg class="i-show" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="i-hide" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.2A10 10 0 0 1 12 4c6.4 0 10 8 10 8a17 17 0 0 1-3.2 4.3M6.6 6.6A17 17 0 0 0 2 12s3.6 8 10 8a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/></svg></button></div><small class="pf-err" id="err-current_password" role="alert" hidden></small></div>
+                <div class="pf-field"><label for="pw-new">NEW PASSWORD</label><div class="apf-pwbox"><input id="pw-new" name="password" type="password" autocomplete="new-password" maxlength="72"><button type="button" class="apf-eye" data-target="pw-new" aria-label="Show password" aria-pressed="false"><svg class="i-show" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="i-hide" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.2A10 10 0 0 1 12 4c6.4 0 10 8 10 8a17 17 0 0 1-3.2 4.3M6.6 6.6A17 17 0 0 0 2 12s3.6 8 10 8a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/></svg></button></div><small class="pf-err" id="err-password" role="alert" hidden></small></div>
+                                <div class="pf-meter" id="pfPwMeter" data-level="0"><div class="pf-meter-head"><span>Password Strength</span><strong id="pfPwLabel" aria-live="polite"></strong></div><div class="pf-meter-bar" role="progressbar" aria-label="Password strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pfPwBar"><i id="pfPwFill"></i></div><ul class="pf-meter-reqs"><li data-req="len"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i> At least 8 characters</li><li data-req="case"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i> Lowercase and Uppercase letter</li><li data-req="num"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i> At least 1 number</li><li data-req="sym"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i> At least 1 symbol</li></ul></div>
+                <div class="pf-field"><label for="pw-confirm">CONFIRM NEW PASSWORD</label><div class="apf-pwbox"><input id="pw-confirm" name="confirm_password" type="password" autocomplete="new-password" maxlength="72"><button type="button" class="apf-eye" data-target="pw-confirm" aria-label="Show password" aria-pressed="false"><svg class="i-show" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="i-hide" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.2A10 10 0 0 1 12 4c6.4 0 10 8 10 8a17 17 0 0 1-3.2 4.3M6.6 6.6A17 17 0 0 0 2 12s3.6 8 10 8a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/></svg></button></div><small class="pf-err" id="err-confirm_password" role="alert" hidden></small></div>
+                <p class="pf-match" id="pfPwMatch" hidden></p>
+              </div>
+            </div>
+            <footer class="pf-m-foot">
+              <button type="button" class="pf-btn pf-btn-ghost" id="pfPwCancel">Cancel</button>
+              <button type="submit" class="pf-btn pf-btn-primary" id="pfPwSave">Save Changes</button>
+            </footer>
+          </form>
+          <div class="pf-pw-done apf-pw-done" id="pfPwDone" role="status" hidden>
+            <span class="pf-okbadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <h3>Password Changed Successfully!</h3>
+            <p>Your password has been updated. Use your new password the next time you log in.</p>
+            <button type="button" class="pf-done-btn" id="pfPwDoneBtn">Done</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pf-toast" id="pfToast" role="status" aria-live="polite" hidden></div>
+
+      <script>window.__APF = <%- JSON.stringify({ displayName: profile.displayName, avatarUrl: profile.avatarUrl, initials: profile.initials }).replace(/</g, '\\u003c') %>;</script>
+      <script src="/js/admin-profile.js"></script>
+
+<%- include('../partials/dash-close') %>

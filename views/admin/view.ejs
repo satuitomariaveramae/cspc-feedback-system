@@ -82,27 +82,36 @@
         </section>
 
         <section class="dash-card dash-manage">
-          <h2>Manage This Entry</h2>
-          <form action="/admin/feedbacks/<%= fb.id %>/status" method="POST">
+          <h2>Case Progress</h2>
+          <%
+            const st = fb.status, inReview = st !== 'Pending', responded = st === 'Resolved' || st === 'Closed', closed = st === 'Closed';
+            const steps = [
+              { t: 'Feedback submitted', d: fmt(fb.created_at), done: true },
+              { t: 'Under review', d: inReview ? 'Started when the ticket was opened' : 'Starts when the ticket is opened', done: inReview },
+              { t: 'Response sent', d: responded ? (fb.updated_at ? fmt(fb.updated_at) : 'Sent') : 'Sending your response marks it Resolved', done: responded },
+              { t: 'Closed', d: closed ? 'Confirmed by the student' : (st === 'Resolved' ? 'Waiting for the student to confirm' : 'Closes when the student confirms the response'), done: closed }
+            ];
+          %>
+          <ol class="adm-prog">
+            <% steps.forEach(s => { %>
+              <li class="<%= s.done ? 'is-done' : '' %>"><i><%- s.done ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' : '' %></i><div><strong><%= s.t %></strong><span><%= s.d %></span></div></li>
+            <% }) %>
+          </ol>
+
+          <form action="/admin/feedbacks/<%= fb.id %>/respond" method="POST" class="adm-respond">
             <div class="dash-field">
-              <label for="status">Status</label>
-              <div class="select">
-                <select id="status" name="status">
-                  <% STATUSES.forEach(s => { %>
-                    <option value="<%= s %>" <%= fb.status === s ? 'selected' : '' %>><%= s === 'In Review' ? 'In Progress' : s %></option>
-                  <% }) %>
-                </select>
-              </div>
+              <label for="admin_notes">Response to Student</label>
+              <textarea id="admin_notes" name="admin_notes" rows="4" maxlength="2000" <%= closed ? 'disabled' : '' %> placeholder="This response is visible to the submitter when they track their ticket."><%= fb.admin_notes || '' %></textarea>
             </div>
-            <div class="dash-field">
-              <label for="admin_notes">Response / Internal Notes</label>
-              <textarea id="admin_notes" name="admin_notes" rows="4" placeholder="This note is visible to the submitter when they track their ticket."><%= fb.admin_notes || '' %></textarea>
-            </div>
-            <button type="submit" class="dash-btn-blue dash-btn-block">Save Changes</button>
+            <% if (closed) { %>
+              <p class="adm-prog-note">The student confirmed this response, so the ticket is closed. No further changes can be made.</p>
+            <% } else { %>
+              <button type="submit" class="dash-btn-blue dash-btn-block"><%= st === 'Resolved' ? 'Update Response' : 'Send Response' %></button>
+              <p class="adm-prog-note">The status updates by itself: it becomes <b>In Progress</b> when you open a ticket and <b>Resolved</b> when you send your response. It is <b>Closed</b> once the student confirms they received it and are okay with it.</p>
+            <% } %>
           </form>
         </section>
       </div>
 
-      <script src="/js/select.js"></script>
       <script src="/js/admin-attachments.js"></script>
 <%- include('../partials/dash-close') %>

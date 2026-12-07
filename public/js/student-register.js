@@ -1,6 +1,6 @@
 // Student registration: live password rules, inline validation, Terms agreement check.
-// The form is still a real POST to /student/register: the server re-checks everything, matches the
-// official student record and saves the account, so nothing here replaces the backend.
+// The form is still a real POST to /student/register: the server re-checks everything and emails the
+// 6-digit verification code; the account is created only after that code is entered.
 //
 // Submission itself (loading state inside the panel, no page reload) is handled by auth-shell.js,
 // which listens for the "submit" event after the checks below have passed. This file only decides
@@ -107,7 +107,7 @@
       else if (!STUDENT_ID_RE.test(sid)) bad('student_id', 'Student ID may only contain letters, numbers and hyphens (3-20 characters).');
       if (!email) bad('cspc_email', 'Please enter your email address.');
       else if (email.length > 255 || !EMAIL_RE.test(email)) bad('cspc_email', 'Please enter a valid email address.');
-      else if (!CSPC_EMAIL_RE.test(email)) bad('cspc_email', 'Please use your CSPC email address (@my.cspc.edu.ph).');
+      else if (!CSPC_EMAIL_RE.test(email)) bad('cspc_email', 'Please use your official CSPC email address.');
       if (!pw) bad('password', 'Please enter your password.');
       else if (metCount(checks(pw)) < 4) bad('password', 'Please meet all four password requirements.');
       if (!pw2) bad('confirm_password', 'Please confirm your password.');

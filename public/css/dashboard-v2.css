@@ -345,3 +345,7 @@ body.dash-v2 .v2-shell { background: #f2f7fe; }   /* = --sd-bg (Student Dashboar
   .dash-v2 .v2-overview-actions { width: 100%; flex-wrap: wrap; }
   .dash-v2 .v2-overview-count { font-size: .74rem; }
 }
+
+/* Admin Profile: sidebar "Account" group + uploaded picture inside the top-bar avatar */
+.dash-v2 .dash-side-label-account { margin-top: 22px; }
+.dash-v2 .dash-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }

@@ -185,6 +185,52 @@ async function sendStudentPasswordResetEmail({ to, resetUrl, code, fullName }) {
   return { delivered: true };
 }
 
+/**
+ * Registration OTP: the 6-digit code a student must enter to prove they own the
+ * CSPC email they are registering with.
+ */
+async function sendStudentSignupCodeEmail({ to, code, fullName, minutes }) {
+  const name = fullName || 'Student';
+  const mins = minutes || 10;
+  const subject = 'CSPC Feedback System \u2014 Your Verification Code';
+  const text =
+    `Hi ${name},\n\n` +
+    `Use this 6-digit code to finish creating your CSPC Feedback & Suggestion System student account:\n\n${code}\n\n` +
+    `The code expires in ${mins} minutes. If you did not try to register, you can safely ignore this email.\n\n` +
+    `\u2014 CSPC Feedback & Suggestion System`;
+
+  const html = `
+    <div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e5e9f0;border-radius:10px;">
+      <h2 style="color:#14275c;margin-top:0;">Verify your email</h2>
+      <p>Hi ${esc(name)},</p>
+      <p>Use this 6-digit code to finish creating your <strong>CSPC Feedback &amp; Suggestion System</strong> student account:</p>
+      <p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#1d4ed8;margin:8px 0 20px;">${esc(code)}</p>
+      <p style="color:#6b7385;font-size:13px;">The code expires in ${esc(mins)} minutes. If you didn't try to register, you can safely ignore this email.</p>
+    </div>
+  `;
+
+  const t = getTransporter();
+
+  if (!t) {
+    console.log('--------------------------------------------------');
+    console.log('[mailer] Mail not configured \u2014 printing signup code email instead:');
+    console.log('To:', to);
+    console.log('Subject:', subject);
+    console.log(text);
+    console.log('--------------------------------------------------');
+    return { delivered: false, reason: 'no-credentials' };
+  }
+
+  await t.sendMail({
+    from: `"CSPC Feedback System" <${senderEmail()}>`,
+    to,
+    subject,
+    text,
+    html
+  });
+  return { delivered: true };
+}
+
 // ---------------------------------------------------------------------------
 // Feedback notifications
 // ---------------------------------------------------------------------------
@@ -300,6 +346,7 @@ async function sendConfirmationEmail(fb) {
 module.exports = {
   sendPasswordResetEmail,
   sendStudentPasswordResetEmail,
+  sendStudentSignupCodeEmail,
   sendNewFeedbackEmail,
   sendConfirmationEmail
 };

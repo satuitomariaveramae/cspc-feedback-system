@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | CSPC Feedback &amp; Suggestion System</title>
+  <link rel="icon" href="/images/cspc-logo.png">
+  <link rel="stylesheet" href="/vendor/fonts/jakarta/index.css">
+  <link rel="stylesheet" href="/vendor/fonts/instrument-serif/latin-400-italic.css">
+  <link rel="stylesheet" href="/css/landing.css">
+  <link rel="stylesheet" href="/css/login.css">
+</head>
+<body class="lp lg lg-fp lg-fp-code">
+
+  <!-- Same header as the Login page -->
+<%- include('_lg-header') %>
+
+  <main class="lg-main">
+    <!-- Same hero as the Login page -->
+<%- include('_lg-hero') %>
+
+    <!-- ============ VERIFY EMAIL PANEL (right) ============ -->
+    <section class="lg-side">
+      <div class="lg-fpwrap">
+<%- include('_lg-login-sizer') %>
+
+        <div class="lg-card lg-fpcard">
+          <div class="lg-fpscroll">
+            <img src="/images/cspc-logo-sm.png" alt="CSPC logo" class="lg-logo" width="56" height="56">
+            <h2 class="lg-title">Verify Your Email</h2>
+            <p class="lg-sub">Enter the 6-digit code we sent to <strong><%= maskedEmail %></strong> to finish creating your account.</p>
+
+            <%- include('../partials/flash') %>
+
+            <form action="/student/register/verify" method="POST" class="login-fx-form lg-form" id="otpForm" novalidate>
+              <div class="lg-field">
+                <label for="otp-1">6-Digit Code</label>
+                <div class="lg-otp<%= codeError ? ' has-error' : '' %>" id="otpGroup" role="group" aria-label="6-digit verification code">
+                  <% for (let i = 1; i <= 6; i++) { %>
+                    <input type="text" id="otp-<%= i %>" inputmode="numeric" pattern="[0-9]" maxlength="1" value="<%= digits.charAt(i - 1) %>" autocomplete="<%= i === 1 ? 'one-time-code' : 'off' %>" aria-label="Digit <%= i %>"<%= (i === 1 && !codeError) ? ' autofocus' : '' %>>
+                  <% } %>
+                </div>
+                <input type="hidden" id="code" name="code" value="<%= digits %>">
+                <p class="fx-success" id="otpSuccess" role="status" hidden></p>
+                <p class="fx-error" id="otpError" role="alert"<%= codeError ? '' : ' hidden' %>><%= codeError ? codeMsg : '' %></p>
+              </div>
+
+              <button type="submit" class="lg-btn">Verify &amp; Create Account</button>
+            </form>
+
+            <form action="/student/register/resend" method="POST" id="resendForm" data-cooldown="<%= cooldown || 0 %>">
+              <p class="lg-fp-note">Didn&rsquo;t get the code? <button type="submit" class="lg-linkbtn" id="resendBtn"><span id="resendLabel">Resend code</span></button></p>
+            </form>
+
+            <p class="lg-fp-link"><a href="/student/register">&larr; Back to Registration</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/student.js"></script>
+  <script src="/js/student-signup-otp.js"></script>
+</body>
+</html>

@@ -31,7 +31,7 @@
           <div class="lg-fpscroll">
             <img src="/images/cspc-logo-sm.png" alt="CSPC logo" class="lg-logo" width="56" height="56">
             <h2 class="lg-title">Create an Account</h2>
-            <p class="lg-sub">Your details must match your official CSPC student record</p>
+            <p class="lg-sub">Register using your official CSPC email address. We&rsquo;ll send a 6-digit code to verify it.</p>
 
             <%- include('../partials/flash') %>
 
@@ -58,7 +58,7 @@
                 <label for="cspc_email">Email Address</label>
                 <div class="lg-input">
                   <span class="lg-input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
-                  <input type="email" id="cspc_email" name="cspc_email" value="<%= (old && old.cspc_email) || '' %>" placeholder="Enter your email" autocomplete="email" maxlength="255" autocapitalize="off" spellcheck="false">
+                  <input type="email" id="cspc_email" name="cspc_email" value="<%= (old && old.cspc_email) || '' %>" placeholder="yourname@my.cspc.edu.ph" autocomplete="email" maxlength="255" autocapitalize="off" spellcheck="false">
                 </div>
                 <%- include('../partials/field-error', { field: 'cspc_email' }) %>
               </div>
@@ -112,7 +112,7 @@
                 <%- include('../partials/field-error', { field: 'terms' }) %>
               </div>
 
-              <button type="submit" class="lg-btn" id="regSubmit" data-label="Register">Register</button>
+              <button type="submit" class="lg-btn" id="regSubmit" data-label="Send Verification Code">Send Verification Code</button>
             </form>
 
             <p class="lg-register">Already have an account? <a href="/student/login" data-auth-nav>Log in</a></p>

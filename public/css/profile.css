@@ -32,7 +32,7 @@ html:has(.pf-body), .pf-body { height: 100%; overflow: hidden; }
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;                 /* fixed page: nothing scrolls */
-  padding: 30px 0 24px;
+  padding: 90px 0 18px;
 }
 
 .pf-wrap { width: 100%; max-width: 908px; margin: 0 auto; padding: 0 24px; }
@@ -198,6 +198,24 @@ html:has(.pf-body), .pf-body { height: 100%; overflow: hidden; }
 .pf-modal .pf-field.pf-locked input { background: var(--pf-field); border-color: var(--pf-border); color: #4b5876; cursor: not-allowed; }
 .pf-modal .pf-field.pf-locked label svg { color: #6b7893; }
 
+/* Read-only boxes on the profile page (and the locked email in the modal) must not light up when clicked:
+   the blue highlight is only for fields that can actually be edited. */
+.pf-field input[readonly]:not(.pf-cb-input),
+.pf-field input[readonly]:not(.pf-cb-input):focus,
+.pf-field input[readonly]:not(.pf-cb-input):focus-visible,
+.pf-modal .pf-field.pf-locked input:focus {
+  border-color: var(--pf-border);
+  box-shadow: none;
+  outline: none;
+}
+.pf-modal .pf-field.pf-locked input:focus { border-color: var(--pf-border); }
+/* No blinking text cursor in read-only boxes, and the page's own boxes can't even be clicked into. */
+.pf-field input[readonly] { caret-color: transparent; }
+/* Select-only dropdown boxes (College / Course): look clickable, not typable. */
+.pf-field .pf-cb input.pf-cb-input[readonly] { cursor: pointer; }
+.pf-field .pf-cb input.pf-cb-input[readonly]:disabled { cursor: not-allowed; }
+#pfForm .pf-field input[readonly] { pointer-events: none; user-select: none; }
+
 .pf-m-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 24px 18px; border-top: 1px solid #edf0f7; flex: none; }
 .pf-m-foot .pf-btn { height: 40px; min-width: 104px; }
 
@@ -217,7 +235,7 @@ body.pf-lock { overflow: hidden; }
 
 /* ---------- My Profile stays one fixed screen ---------- */
 @media (max-height: 860px) {
-  .pf-main { padding: 14px 0 12px; }
+  .pf-main { padding: 48px 0 12px; }
   .pf-body .pf-title { margin: 6px 0 12px; font-size: 30px; }
   .pf-body .pf-title em { font-size: 34px; }
   .pf-identity { padding: 16px 20px; margin-bottom: 12px; }
@@ -225,7 +243,66 @@ body.pf-lock { overflow: hidden; }
   .pf-body .pf-note { margin-top: 12px; }
 }
 /* Phones / very short windows cannot fit everything on one screen: let the content move, with the scrollbar hidden. */
-@media (max-width: 860px), (max-height: 680px) {
+@media (max-width: 860px), (max-height: 780px) {
   .pf-main { overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: contain; }
   .pf-main::-webkit-scrollbar { display: none; width: 0; height: 0; }
 }
+
+/* =====================================================================
+   Edit Profile: photo buttons, dropdown fields and searchable dropdowns
+   ===================================================================== */
+.pf-m-photo-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.pf-m-photo-btns .pf-m-upload { margin-top: 0; }
+.pf-m-photo-btns [hidden] { display: none; }
+.pf-m-remove { color: #b42318; border-color: #f3c9c5; }
+.pf-m-remove:hover { background: #fdf2f1; }
+
+.pf-modal .pf-field select,
+.pf-modal .pf-select select { background: #fff; border-color: #d5def0; }
+.pf-modal .pf-select select:focus { border-color: var(--pf-blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+.pf-modal .pf-field select.has-error, .pf-modal .pf-cb input.has-error { border-color: #e5393e; box-shadow: 0 0 0 3px rgba(229, 57, 62, .12); }
+.pf-modal .pf-field .pf-err { display: block; margin-top: 5px; }
+
+/* searchable dropdown (College / Department, Course / Program) */
+.pf-cb { position: relative; }
+.pf-cb input { padding-right: 38px; cursor: text; }
+.pf-cb input:disabled { cursor: not-allowed; background: var(--pf-field); color: #98a2b8; -webkit-text-fill-color: #98a2b8; }
+.pf-cb-chev { position: absolute; right: 13px; top: 19px; transform: translateY(-50%); color: #3d4a66; pointer-events: none; transition: transform .15s; }
+.pf-cb.is-open .pf-cb-chev { transform: translateY(-50%) rotate(180deg); }
+.pf-cb-list { position: fixed; z-index: 300; margin: 0; padding: 6px; list-style: none; max-height: 220px; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; -ms-overflow-style: none; box-sizing: border-box; background: #fff; border: 1px solid #d5def0; border-radius: 12px; box-shadow: 0 14px 34px rgba(15, 37, 87, .18); overscroll-behavior: contain; }
+.pf-cb-list[hidden] { display: none; }
+.pf-cb-opt { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--pf-navy); cursor: pointer; line-height: 1.35; }
+.pf-cb-opt small { flex: none; font-size: 11px; font-weight: 700; color: #6b7893; }
+.pf-cb-opt.is-active, .pf-cb-opt:hover { background: #eef3fd; }
+.pf-cb-opt[aria-selected="true"] { color: var(--pf-blue); }
+.pf-cb-empty { padding: 10px; font-size: 12.5px; font-weight: 500; color: #6b7893; }
+
+
+.pf-cb-list::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Change Password: live strength meter + match message (same look and rules as Register / Forgot password) */
+.pf-pw-card { max-height: calc(100dvh - 32px); overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: contain; }
+.pf-pw-card::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.pf-pw-card .pf-meter { margin: -4px 0 16px; }
+.pf-meter-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 11.5px; color: #6a7a9c; }
+.pf-meter-head strong { font-size: 12px; font-weight: 700; color: var(--pf-navy); transition: color .2s; }
+.pf-meter-bar { display: block; width: 100%; height: 6px; margin-top: 7px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.pf-meter-bar i { display: block; width: 0; max-width: 100%; height: 100%; border-radius: inherit; background: #e2e8f0; transition: width .25s ease, background-color .25s ease; }
+.pf-meter[data-level="1"] .pf-meter-bar i { background: #ef4444; }
+.pf-meter[data-level="2"] .pf-meter-bar i { background: #f97316; }
+.pf-meter[data-level="3"] .pf-meter-bar i { background: #facc15; }
+.pf-meter[data-level="4"] .pf-meter-bar i { background: #22a76e; }
+.pf-meter[data-level="1"] .pf-meter-head strong { color: #dc2626; }
+.pf-meter[data-level="2"] .pf-meter-head strong { color: #ea580c; }
+.pf-meter[data-level="3"] .pf-meter-head strong { color: #a16207; }
+.pf-meter[data-level="4"] .pf-meter-head strong { color: #12803d; }
+.pf-pw-card .pf-meter-reqs { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 5px; }
+.pf-meter-reqs li { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #6a7a9c; transition: color .2s; }
+.pf-meter-reqs li i { flex: none; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #b7c3dc; color: transparent; transition: background-color .2s, border-color .2s, color .2s; }
+.pf-meter-reqs li i svg { width: 9px; height: 9px; }
+.pf-meter-reqs li.is-met { color: var(--pf-navy); }
+.pf-meter-reqs li.is-met i { background: #22a76e; border-color: #22a76e; color: #fff; }
+.pf-pw-card .pf-match { margin: -4px 0 16px; font-size: 11.5px; font-weight: 600; line-height: 1.4; }
+.pf-match.is-ok { color: #12803d; }
+.pf-match.is-bad { color: #d92d20; }
+.pf-match[hidden] { display: none; }
