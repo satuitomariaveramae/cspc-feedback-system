@@ -189,7 +189,7 @@
             </section>
 
             <!-- Administrator Response -->
-            <section class="tk-card tk-resp">
+            <section class="tk-card tk-resp" id="admin-response">
               <div class="tk-resp-head">
                 <div>
                   <div class="tk-resp-title">
@@ -259,5 +259,20 @@
 
   <%- include('_ss-footer') %>
   <script src="/js/track-attachments.js"></script>
+  <script>
+    // Opened from a "The admin has responded" notification (#admin-response): scroll to the Administrator Response and highlight it briefly.
+    (function () {
+      var el = document.getElementById('admin-response');
+      if (!el) return;
+      var go = function () {
+        if (location.hash !== '#admin-response') return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.remove('tk-flash'); void el.offsetWidth; el.classList.add('tk-flash');
+        setTimeout(function () { el.classList.remove('tk-flash'); }, 2200);
+      };
+      if (document.readyState === 'complete') setTimeout(go, 50); else window.addEventListener('load', function () { setTimeout(go, 50); });
+      window.addEventListener('hashchange', go);   // already on this ticket's page: the notification only changes the #hash
+    })();
+  </script>
 </body>
 </html>

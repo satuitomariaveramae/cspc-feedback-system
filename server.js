@@ -1649,7 +1649,8 @@ const requireStudent = wrap(async function requireStudent(req, res, next) {
     [me.id]
   );
   res.locals.sdNotif = notes.map((u) => ({
-    id: u.id, nid: u.nid, ticket_no: u.ticket_no, subject: u.subject,
+    id: u.id, nid: u.nid, kind: u.kind, ticket_no: u.ticket_no, subject: u.subject,
+    href: '/student/track?ticket=' + u.id + (u.kind === 'resolved' ? '#admin-response' : ''),   // 'The admin has responded' jumps straight to the Administrator Response
     text: notifWording(u.kind, u.subject).title,
     message: notifWording(u.kind, u.subject).message,
     when: notifDateTime(u.created_at),

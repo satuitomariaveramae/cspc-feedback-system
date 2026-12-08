@@ -239,3 +239,11 @@
 .sd-body .tk-confirm-note { margin: 14px 0 0; padding: 12px 16px; border-radius: 14px; font-size: 12.5px; font-weight: 600; line-height: 1.5; }
 .sd-body .tk-confirm-note-ok { background: #dcfce7; color: #15803d; }
 .sd-body .tk-confirm-note-warn { background: #fff4e0; color: #9a5b00; }
+
+/* Administrator Response: scroll target for the "The admin has responded" notification */
+.sd-body .tk-resp { scroll-margin-top: 90px; }
+.sd-body .tk-resp.tk-flash { animation: tkFlash 2.2s ease-out; }
+@keyframes tkFlash {
+  0%, 35% { box-shadow: 0 0 0 4px rgba(37,99,235,.35); }
+  100% { box-shadow: 0 0 0 0 rgba(37,99,235,0); }
+}
