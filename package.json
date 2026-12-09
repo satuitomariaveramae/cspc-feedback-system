@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "db:setup": "node setup-db.js"
+    "db:setup": "node setup-db.js",
+    "test": "node --test \"tests/**/*.test.js\""
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
